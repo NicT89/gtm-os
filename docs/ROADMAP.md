@@ -1,6 +1,6 @@
 # Roadmap
 
-Semver discipline: MINOR for additive capability, PATCH for fixes/wording, MAJOR only for breaking changes to how an existing skill is invoked or behaves. Release mechanics live in `MAINTAINING.md` and `CLAUDE.md` ("Shipping a change"): every change lands through a PR, `VERSION` and `.claude-plugin/plugin.json` are bumped together in that PR, and merging a changed `VERSION` to `main` fires the release. Nothing is pushed to `main` directly; the old auto-sync of `plugin.json` was retired in 1.7.1.
+Semver discipline: MINOR for additive capability, PATCH for fixes/wording, MAJOR only for breaking changes to how an existing skill is invoked or behaves. Release mechanics live in `MAINTAINING.md` and `CLAUDE.md` ("Shipping a change"): every change lands through a PR, `VERSION` and `.claude-plugin/plugin.json` are bumped together in that PR, and merging a changed `VERSION` to `main` fires the release. Nothing is pushed to `main` by hand. The release workflow's "Sync plugin.json" step survives as a safety net: it does nothing when `VERSION` and `plugin.json` agree (which CI guarantees for every PR) and only commits to `main` if they somehow differ; it stopped being the routine way the manifest got its version in 1.7.1.
 
 ## Shipped
 

@@ -58,7 +58,11 @@ procedure is:
    skills, where the gates are). The operator creates them in Apollo > Settings > Custom
    fields.
 4. **Read each field back** from `apollo_fields_index` and confirm label and type. Apollo has
-   accepted writes and stored nothing before (CLAUDE.md, "read the write back"). Only then
-   write its 24-hex ID into `instance-config.json`.
+   accepted writes and stored nothing before (CLAUDE.md, "read the write back"). The index is
+   also known to omit fields that exist and hold data, so a field that step 1 found only in a
+   record's `typed_custom_fields` is verified there instead: confirm its 24-hex ID and that a
+   value written to it reads back on that record, and record the label from the Apollo UI,
+   marked `(unlabeled)` until the UI confirms it. Only then write the ID into
+   `instance-config.json`.
 5. **If a creation tool exists in the live list**, steps 1, 2 and 4 are unchanged; step 3
    becomes one tool call per approved field, the first one read back before the next.
