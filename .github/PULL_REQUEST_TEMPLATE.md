@@ -57,6 +57,8 @@ Full process: MAINTAINING.md.
 - [ ] `python3 scripts/validate_instance_config.py`
 - [ ] `python3 scripts/check_failure_register.py`
 - [ ] `python3 scripts/check_version_sync.py`
+- [ ] `python3 scripts/check_tool_names.py`
+- [ ] `python3 scripts/check_version_bump.py --base origin/main`
 - [ ] `python3 -m unittest discover -s tests -v`
 - [ ] `jq empty .claude-plugin/plugin.json .claude-plugin/marketplace.json`
 

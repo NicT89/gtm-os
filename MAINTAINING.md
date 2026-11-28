@@ -62,8 +62,11 @@ happens after merge, not before.
    Incoming deliveries sometimes propose their own version number. Check it against
    these rules rather than adopting it: the delivery knows what it changed, not what
    the rest of the repo already contains.
-3. Bump `VERSION` **and** `.claude-plugin/plugin.json`'s `version`, in the same commit.
-   `scripts/check_version_sync.py` fails CI when they disagree. This changed in 1.7.1:
+3. Bump `VERSION` **and** `.claude-plugin/plugin.json`'s `version`, in the same commit,
+   to a number greater than `main`'s VERSION **as it is at that moment** (another PR may
+   have merged since the branch was cut). `scripts/check_version_sync.py` fails CI when
+   the two files disagree; `scripts/check_version_bump.py` fails the PR when the number
+   is not strictly greater than the base branch's. This changed in 1.7.1:
    the release workflow's sync push to `main` was the one thing preventing branch
    protection from requiring a pull request, so the PR does the sync and the workflow's
    step never fires.

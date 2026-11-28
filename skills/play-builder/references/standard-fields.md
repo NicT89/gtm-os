@@ -42,8 +42,8 @@ if a skill needs to read them by key.
 **Check the live tool list before promising a path.** As of 2026-11-28 the Apollo connector
 exposes `apollo_fields_index` and no field-creation tool, so field definitions are created in
 the Apollo UI and this skill produces the click-sheet for them. An earlier revision of this
-file said the connector exposed `apollo_fields_create`; two sessions' live tool lists (Nov 25
-and Nov 27, 2026) do not carry it. If a creation tool appears in a later connector version, the
+file named a field-creation tool; two sessions' live tool lists (Nov 25 and Nov 27, 2026)
+do not carry one, and `references/apollo-tool-names.md` is now the checked list. If a creation tool appears in a later connector version, the
 first live use creates **one** field and reads it back before doing more; until then the
 procedure is:
 
