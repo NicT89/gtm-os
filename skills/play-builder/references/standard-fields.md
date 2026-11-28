@@ -60,9 +60,12 @@ procedure is:
 4. **Read each field back** from `apollo_fields_index` and confirm label and type. Apollo has
    accepted writes and stored nothing before (CLAUDE.md, "read the write back"). The index is
    also known to omit fields that exist and hold data, so a field that step 1 found only in a
-   record's `typed_custom_fields` is verified there instead: confirm its 24-hex ID and that a
-   value written to it reads back on that record, and record the label from the Apollo UI,
-   marked `(unlabeled)` until the UI confirms it. Only then write the ID into
+   record's `typed_custom_fields` is verified in two places instead: the record confirms the
+   24-hex ID and that a value written to it reads back; the Apollo UI (Settings > Custom
+   fields, which lists every field with its label and type whatever the index returns)
+   confirms the label and the type. A value reading back proves persistence, not the field
+   definition, so the type is never inferred from the value's shape. Until the UI has
+   confirmed both, the ID is recorded with the label `(unlabeled)` and is not written into
    `instance-config.json`.
 5. **If a creation tool exists in the live list**, steps 1, 2 and 4 are unchanged; step 3
    becomes one tool call per approved field, the first one read back before the next.
