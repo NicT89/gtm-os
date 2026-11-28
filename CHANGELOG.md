@@ -12,6 +12,25 @@ section of this file — see MAINTAINING.md for how that extraction works.
 
 ## [Unreleased]
 
+## [1.17.3] - 2026-11-28
+
+Documentation and configuration fixes. Upgrading needs no action.
+
+### Fixed
+- **No skill tells the operator to call `apollo_fields_create` any more.** The Apollo
+  connector exposes `apollo_fields_index` and no field-creation tool (live tool lists, Nov 25
+  and Nov 27, 2026), so `play-builder`'s `references/standard-fields.md`,
+  `provision-gtm-engine` Phase 2 and `scripts/setup_status.py` now say field definitions are
+  created in the Apollo UI from the click-sheet the skill produces, approved per field and
+  read back from the index after. The procedure keeps its one-field-first rule for the day a
+  creation tool appears.
+- **`docs/ROADMAP.md`** no longer describes the retired release flow (push to `main`,
+  `plugin.json` auto-sync) or stop at 1.6.0; it points at `MAINTAINING.md` for mechanics and
+  records the plays, scoring and onboarding work through 1.17.x.
+- **`.coderabbit.yaml`**: `knowledge_base` moved to the top level, where the schema expects
+  it. Under `reviews` it was reported as an unrecognized key and ignored, so the
+  `learnings.scope: local` setting was not in effect.
+
 ## [1.17.2] - 2026-11-27
 
 A fix to the workspace audit from a post-merge review of 1.17.0. Upgrading needs no action.

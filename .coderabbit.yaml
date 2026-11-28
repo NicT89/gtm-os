@@ -123,13 +123,13 @@ reviews:
         the named records, and its instructions must match
         references/research-vault.md (especially supersede-vs-coexist).
 
-  knowledge_base:
-    learnings:
-      scope: local
-
   auto_review:
     enabled: true
     drafts: false
+
+knowledge_base:
+  learnings:
+    scope: local
 
 chat:
   auto_reply: true

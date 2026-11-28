@@ -117,8 +117,9 @@ GROUPS = [
         "naming. List them with apollo_fields_index (modality 'account' and "
         "'contact', source 'custom'); an unrecorded ID is the common case, a "
         "missing field is not. Only if one genuinely does not exist, create the "
-        "definition with the play-builder skill (apollo_fields_create, each field "
-        "approved first and read back after) or in the Apollo UI, then read the "
+        "definition in the Apollo UI from the play-builder click-sheet (the "
+        "connector has no field-creation tool; each field approved first and read "
+        "back after), then read the "
         "24-hex ID out of apollo_fields_index or a record's typed_custom_fields.",
     ),
     (

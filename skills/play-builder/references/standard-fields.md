@@ -39,18 +39,26 @@ if a skill needs to read them by key.
 
 ## Creating them
 
-The Apollo connector exposes `apollo_fields_create`, which contradicts the older note in
-this repo that the API cannot create field definitions. It has not been exercised end to end
-here yet, so the first live use creates **one** field and reads it back before doing more.
+**Check the live tool list before promising a path.** As of 2026-11-28 the Apollo connector
+exposes `apollo_fields_index` and no field-creation tool, so field definitions are created in
+the Apollo UI and this skill produces the click-sheet for them. An earlier revision of this
+file said the connector exposed `apollo_fields_create`; two sessions' live tool lists (Nov 25
+and Nov 27, 2026) do not carry it. If a creation tool appears in a later connector version, the
+first live use creates **one** field and reads it back before doing more; until then the
+procedure is:
 
 1. **Look first.** `apollo_fields_index` for the modality. Not set up does not mean not owned:
    a field with the same purpose may exist under another label. Reuse it and record its ID.
-2. **Show the exact list and get approval per field**: modality, label, type. The tool itself
-   requires explicit confirmation; a field appears on every record of its modality, and
-   picklist or enrichment fields cannot be cleanly undone.
-3. **Create plain fields only** (`computed_type` omitted). Do not create AI or enrichment
-   columns from this skill: composition belongs to the skills, where the gates are.
-4. **Read the field back** from `apollo_fields_index` and confirm label and type. Apollo has
-   accepted fields and stored nothing before (CLAUDE.md, "read the write back"). Only then
-   write its ID into `instance-config.json`.
-5. **Fallback:** the Apollo UI. The procedure after creation is the same.
+   The index is also known to be incomplete (a populated field can be absent from it), so for
+   a record that should carry data, read its `typed_custom_fields` directly as well.
+2. **Show the exact list and get approval per field**: modality, label, type. A field appears
+   on every record of its modality, and picklist or enrichment fields cannot be cleanly undone.
+3. **Hand the operator the click-sheet**: one row per field with modality, label and type,
+   plain fields only (no AI or enrichment columns from this skill: composition belongs to the
+   skills, where the gates are). The operator creates them in Apollo > Settings > Custom
+   fields.
+4. **Read each field back** from `apollo_fields_index` and confirm label and type. Apollo has
+   accepted writes and stored nothing before (CLAUDE.md, "read the write back"). Only then
+   write its 24-hex ID into `instance-config.json`.
+5. **If a creation tool exists in the live list**, steps 1, 2 and 4 are unchanged; step 3
+   becomes one tool call per approved field, the first one read back before the next.
