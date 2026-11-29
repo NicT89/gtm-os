@@ -89,7 +89,9 @@ def main(argv=None):
     except RuntimeError as exc:
         print(json.dumps({"ok": False, "problem": str(exc)}))
         return 2
-    head_text = args.head_version if args.head_version else VERSION_FILE.read_text(encoding="utf-8")
+    # `is not None`, not truthiness: an explicitly empty --head-version must reach the
+    # parser and fail, never fall back to the repo file and pass on its contents.
+    head_text = args.head_version if args.head_version is not None else VERSION_FILE.read_text(encoding="utf-8")
 
     result = compare(head_text, base_text)
     print(json.dumps(result))

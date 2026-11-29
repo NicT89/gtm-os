@@ -66,6 +66,12 @@ class CommandLine(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn(f'"head": "{current}"', out)
 
+    def test_an_explicitly_empty_head_version_fails_rather_than_falling_back(self):
+        # Caught in review: truthiness fell back to ./VERSION on "", which passed.
+        code, out = run(["--base-version", "0.0.0", "--head-version", ""])
+        self.assertEqual(code, 2)
+        self.assertIn("not x.y.z", out)
+
     def test_unreadable_base_ref_is_a_usage_error_not_a_pass(self):
         code, out = run(["--base", "refs/no/such/ref"])
         self.assertEqual(code, 2)

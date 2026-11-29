@@ -55,17 +55,26 @@ procedure is:
    on every record of its modality, and picklist or enrichment fields cannot be cleanly undone.
 3. **Hand the operator the click-sheet**: one row per field with modality, label and type,
    plain fields only (no AI or enrichment columns from this skill: composition belongs to the
-   skills, where the gates are). The operator creates them in Apollo > Settings > Custom
-   fields.
+   skills, where the gates are). The operator creates them on Apollo's field-definitions
+   page for the matching object (under Settings, in the data-management area; Apollo moves
+   and renames these menus, so the skill names the page by what it holds, the list of every
+   contact or account field with its label and type, and not by a menu path).
 4. **Read each field back** from `apollo_fields_index` and confirm label and type. Apollo has
    accepted writes and stored nothing before (CLAUDE.md, "read the write back"). The index is
    also known to omit fields that exist and hold data, so a field that step 1 found only in a
-   record's `typed_custom_fields` is verified in two places instead: the record confirms the
-   24-hex ID and that a value written to it reads back; the Apollo UI (Settings > Custom
-   fields, which lists every field with its label and type whatever the index returns)
-   confirms the label and the type. A value reading back proves persistence, not the field
-   definition, so the type is never inferred from the value's shape. Until the UI has
-   confirmed both, the ID is recorded with the label `(unlabeled)` and is not written into
-   `instance-config.json`.
+   record's `typed_custom_fields` is verified differently, in three parts, because the record
+   knows the ID and the UI knows the label and neither knows the other:
+   - **ID and persistence, on the record**: write a value through the ID and read it back.
+   - **Label, by sentinel**: the value written is a sentinel nobody would type (for a text
+     field, `L99-FIELD-CHECK-<ID's last 6 hex>`; for a picklist, one chosen option noted in
+     the audit log). Open that record in the Apollo UI: the labeled field showing the
+     sentinel is this ID's label. That is the only thing that ties an ID to a label; two
+     index-omitted fields of the same type cannot be told apart any other way, and a wrong
+     ID in `instance-config.json` fails silently for every later run. Clear the sentinel
+     once the label is recorded.
+   - **Type, on the field-definitions page** (the same page as step 3): the definition's
+     type, never inferred from the value's shape, which proves persistence and nothing else.
+   Until all three are confirmed the ID is recorded with the label `(unlabeled)` and is not
+   written into `instance-config.json`.
 5. **If a creation tool exists in the live list**, steps 1, 2 and 4 are unchanged; step 3
    becomes one tool call per approved field, the first one read back before the next.
