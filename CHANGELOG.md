@@ -12,6 +12,43 @@ section of this file — see MAINTAINING.md for how that extraction works.
 
 ## [Unreleased]
 
+## [1.18.0] - 2026-11-28
+
+Two new CI checks, each built from a defect found while shipping 1.17.x, plus the
+documentation fixes those defects called for. Upgrading needs no action.
+
+### Added
+- **`scripts/check_tool_names.py` and `references/apollo-tool-names.md`.** The reference is
+  the list of tool names the Apollo connector exposes, read from a live session and
+  dated; the check fails CI when a skill, reference or script names an `apollo_*` tool
+  that is not on it. Evidence and claim are separate files, so the list is never scanned
+  as a source of claims. `tests/test_check_tool_names.py` reintroduces the original defect
+  (a skill naming a field-creation tool) and shows it caught.
+- **`scripts/check_version_bump.py`.** On a pull request, CI fails unless the PR's
+  `VERSION` is strictly greater than the base branch's. Two PRs opened from the same
+  `main` both took 1.17.1 and `check_version_sync.py` passed on both; this is the check
+  that would have stopped the second. `tests/test_check_version_bump.py` covers equal,
+  lower, numeric-vs-lexical and malformed cases.
+- `CLAUDE.md`: a section on tool names needing to exist in the live connector; the PR
+  loop now re-reads `docs/ROADMAP.md` when release mechanics change, and reads `main`'s
+  VERSION at bump time rather than the branch's starting point.
+- `.coderabbit.yaml` carries the schema header so an editor validates key placement.
+
+### Fixed
+- **No skill tells the operator to call `apollo_fields_create` any more.** The Apollo
+  connector exposes `apollo_fields_index` and no field-creation tool (live tool lists, Nov 25
+  and Nov 27, 2026), so `play-builder`'s `references/standard-fields.md`,
+  `provision-gtm-engine` Phase 2 and `scripts/setup_status.py` now say field definitions are
+  created in the Apollo UI from the click-sheet the skill produces, approved per field and
+  read back from the index after. The procedure keeps its one-field-first rule for the day a
+  creation tool appears, and `check_tool_names.py` keeps the name from coming back.
+- **`docs/ROADMAP.md`** no longer describes the retired release flow (push to `main`,
+  `plugin.json` auto-sync) or stop at 1.6.0; it points at `MAINTAINING.md` for mechanics and
+  records the plays, scoring and onboarding work through 1.17.x.
+- **`.coderabbit.yaml`**: `knowledge_base` moved to the top level, where the schema expects
+  it. Under `reviews` it was reported as an unrecognized key and ignored, so the
+  `learnings.scope: local` setting was not in effect.
+
 ## [1.17.2] - 2026-11-27
 
 A fix to the workspace audit from a post-merge review of 1.17.0. Upgrading needs no action.

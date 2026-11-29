@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
 # CodeRabbit configuration for gtm-os.
 #
 # This repo is mostly prose playbooks (skills/*/SKILL.md) plus a small amount of
@@ -123,13 +124,13 @@ reviews:
         the named records, and its instructions must match
         references/research-vault.md (especially supersede-vs-coexist).
 
-  knowledge_base:
-    learnings:
-      scope: local
-
   auto_review:
     enabled: true
     drafts: false
+
+knowledge_base:
+  learnings:
+    scope: local
 
 chat:
   auto_reply: true

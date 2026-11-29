@@ -231,6 +231,22 @@ and ranking engine, persona scores, the learning loop's analysis, and the Brand 
   key. The connector block waits in `examples/gtm-mcp/plugin-connector.json`, and
   `tests/test_gtm_mcp_connector.py` fails if it reaches the manifest early.
 
+## A tool a skill names must exist in the live connector
+
+`references/apollo-tool-names.md` is the list of tool names the Apollo connector exposes,
+read from a live session and dated. `scripts/check_tool_names.py` fails CI when a skill,
+reference or script names an `apollo_*` tool that is not on it. The defect it exists for:
+three files told the operator to call a field-creation tool for weeks; the connector never
+had one, the name was written from an assumption and copied twice, and nothing could
+notice because the only place the real names lived was a session's tool list.
+
+Two rules follow. **Refresh the list from a live connector, never edit it to make the check
+pass**; a name added by hand is the original defect with a passing check on top. **A skill
+that depends on a tool it has not seen in the live list says so and offers the UI path**,
+as `play-builder`'s `references/standard-fields.md` now does for field creation. The same
+pattern applies to any connector; Apollo got the check first because it is where the
+defect was found.
+
 ## Apollo accepts fields it then discards: read the write back
 
 Three separate Apollo endpoints have now accepted a field, returned `success`, and silently
@@ -305,6 +321,8 @@ you need before starting:
    python3 scripts/check_workflow_script.py
    python3 scripts/check_failure_register.py
    python3 scripts/check_version_sync.py
+   python3 scripts/check_tool_names.py
+   python3 scripts/check_version_bump.py --base origin/main
    python3 -m unittest discover -s tests
    jq empty .claude-plugin/plugin.json .claude-plugin/marketplace.json
    ```
@@ -320,10 +338,17 @@ you need before starting:
    section that describes the changed behavior. `tests/test_skills_listed_are_shipped.py` fails on
    a shipped skill missing from the table, but it cannot see prose drift; the read is the
    check. Do the same pass on SETUP.md and AGENTS.md when the change touches setup or the
-   agent landing page.
+   agent landing page, and on `docs/ROADMAP.md` when the change touches release mechanics
+   or ships something the roadmap lists as next: that file described a release flow
+   retired in 1.7.1 until 1.18.0, because no PR step named it.
 5. **Bump `VERSION` last**, immediately before opening the PR — merging a changed
    `VERSION` fires the release, so an early bump on a branch that sits is a
-   release waiting to go off. Additive is **minor**, not patch.
+   release waiting to go off. Additive is **minor**, not patch. **Read `main`'s VERSION
+   at that moment, not the one the branch started from**: two sessions once bumped the
+   same base to the same 1.17.1, and the second fix sat unshipped under a colliding
+   number. A branch that waited while something else merged rebases and takes the next
+   number; `scripts/check_version_bump.py` fails the PR if its VERSION is not strictly
+   greater than the base's.
 6. **Open the PR**, fill in every template section, and label it (`release`,
    `area: *`, `safety-review` when it touches redaction, credentials, client
    data, or instance IDs).

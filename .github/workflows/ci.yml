@@ -84,6 +84,21 @@ jobs:
         # push, which is what lets `main` require a pull request.
         run: python3 scripts/check_version_sync.py
 
+      - name: Named Apollo tools exist
+        # A skill that names a connector tool the connector does not expose stops
+        # at that step or gets improvised around. references/apollo-tool-names.md
+        # is the live list; this scans everything else against it.
+        run: python3 scripts/check_tool_names.py
+
+      - name: Version is bumped past the base branch
+        # Two PRs opened from the same main once both took 1.17.1; the sync check
+        # passed on both. On a pull request this compares the PR's VERSION with the
+        # base branch's and fails unless it is strictly greater.
+        if: ${{ github.event_name == 'pull_request' }}
+        run: |
+          git fetch --no-tags --depth=1 origin "${{ github.base_ref }}"
+          python3 scripts/check_version_bump.py --base "origin/${{ github.base_ref }}"
+
   tests:
     if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest

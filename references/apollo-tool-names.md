@@ -1,0 +1,134 @@
+# Apollo connector tool names
+
+The tool names the Apollo MCP connector actually exposes, as last read from a live
+session. `scripts/check_tool_names.py` fails CI when a skill, reference or script names
+an `apollo_*` tool that is not in this list, because that is how `apollo_fields_create`
+sat in three files for weeks telling operators to call something that did not exist
+(fixed 1.18.0).
+
+**This file is the claim; the check never reads it as evidence of anything else.** The
+list is only as current as its date, so it is refreshed from a live tool list, never
+edited to make a check pass. To refresh: in a session with the Apollo connector attached,
+list its tools, replace the block below, update the date.
+
+Last read from the live connector: 2026-11-27 (confirmed against a 2026-11-25 list; the
+two differ only by the three names marked new).
+
+## Tools
+
+```
+apollo_accounts_bulk_create
+apollo_accounts_create
+apollo_accounts_update
+apollo_agent_analyze_performance
+apollo_agent_bulk_enrich
+apollo_agent_connect_mailbox
+apollo_agent_draft_sequence_copy
+apollo_agent_explain_howto
+apollo_agent_find_prospects
+apollo_agent_fix_email_deliverability
+apollo_agent_optimize_sequences
+apollo_agent_plan_gtm_campaign
+apollo_agent_poll_task
+apollo_agent_research_and_analyze
+apollo_agent_summarize_calls_meetings
+apollo_agent_workflow_automation
+apollo_analytics_sync_report
+apollo_contact_stages_index
+apollo_contacts_bulk_create
+apollo_contacts_create
+apollo_contacts_find_potential_duplicate
+apollo_contacts_search
+apollo_contacts_update
+apollo_context_center_create_product
+apollo_context_center_create_profile
+apollo_context_center_show
+apollo_context_center_show_product
+apollo_context_center_update_product
+apollo_context_center_update_product_selection
+apollo_context_center_update_profile
+apollo_conversations_get_insights
+apollo_conversations_get_recording_links
+apollo_conversations_get_transcript
+apollo_conversations_search
+apollo_deals_create
+apollo_deals_search
+apollo_deals_show
+apollo_domain_purchase_index
+apollo_duplicate_contacts_merge
+apollo_duplicate_contacts_merge_job
+apollo_email_account_purchase_create
+apollo_email_account_purchase_index
+apollo_email_accounts_index
+apollo_email_validation_validate
+apollo_emailer_campaigns_activity_feed
+apollo_emailer_campaigns_add_contact_ids
+apollo_emailer_campaigns_approve
+apollo_emailer_campaigns_remove_or_stop_contact_ids
+apollo_emailer_campaigns_search
+apollo_emailer_campaigns_show
+apollo_emailer_campaigns_step_content
+apollo_emailer_campaigns_update_step_content
+apollo_emailer_messages_create
+apollo_emailer_messages_email_send_status
+apollo_emailer_messages_get_content
+apollo_emailer_messages_search
+apollo_emailer_messages_send_now
+apollo_emailer_schedules_index
+apollo_feedback_log
+apollo_fields_index
+apollo_labels_add_entity_ids_to_label_names
+apollo_labels_create
+apollo_labels_index
+apollo_labels_remove_entity_ids_from_label_names
+apollo_labels_update
+apollo_mixed_companies_search
+apollo_mixed_people_api_search
+apollo_organizations_bulk_enrich
+apollo_organizations_enrich
+apollo_organizations_job_postings
+apollo_organizations_lookup
+apollo_people_bulk_match
+apollo_people_match
+apollo_phone_calls_create
+apollo_phone_calls_search
+apollo_phone_calls_update
+apollo_phone_validation_validate
+apollo_prompts_suggest
+apollo_sequences_create
+apollo_sequences_update
+apollo_survey_submit
+apollo_tasks_bulk_create
+apollo_tasks_complete
+apollo_tasks_create
+apollo_tasks_search
+apollo_tasks_show
+apollo_tasks_skip
+apollo_tasks_update
+apollo_usage_stats_credit_usage_stats
+apollo_users_api_profile
+apollo_users_search
+apollo_webhook_result_show
+apollo_website_visitor_domain_tracker_add_domain
+apollo_website_visitor_domain_tracker_delete_domain
+apollo_website_visitor_domain_tracker_edit_domain
+apollo_website_visitor_domain_tracker_index
+apollo_website_visitor_domain_tracker_install_script
+apollo_website_visitor_domain_tracker_send_install_email
+apollo_website_visitors_domain_aggregates
+```
+
+New since the 2026-11-25 read: `apollo_contact_stages_index`,
+`apollo_context_center_update_product_selection`, `apollo_survey_submit`.
+
+## Identifiers that look like tools and are not
+
+The repo uses a few `apollo_*` names for things that are not connector tools (JSON keys
+in run manifests and instance config). The check skips exactly these; add to this block
+only an identifier that is demonstrably not a tool call.
+
+```
+apollo_credits
+apollo_credits_planned
+apollo_field_keys
+```
