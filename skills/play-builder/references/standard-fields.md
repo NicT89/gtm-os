@@ -64,21 +64,23 @@ procedure is:
    also known to omit fields that exist and hold data, so a field that step 1 found only in a
    record's `typed_custom_fields` is verified differently, in three parts, because the record
    knows the ID and the UI knows the label and neither knows the other:
-   - **ID and persistence, on the record**: write a value through the ID and read it back.
-   - **Label, by sentinel, on a disposable record**: create a throwaway record for this
-     purpose (named so it is obviously a test, deleted afterwards) rather than writing into
-     a prospect's record, so no real value is ever overwritten; if a disposable record is
-     impossible for this modality, read and keep the field's current value first and restore
-     it afterwards. Write a value nobody would type (for a text field,
-     `L99-FIELD-CHECK-<ID's last 6 hex>`). Open the record in the Apollo UI: the labeled
-     field showing the sentinel is this ID's label. For a picklist, where an option value
-     is not unique to one field, snapshot the record's visible fields in the UI before the
-     write, set one option through the ID, and the single field that changed is the one;
-     if more than one field changed or none did, the mapping is ambiguous and the ID stays
-     `(unlabeled)`. This is the only thing that ties an ID to a label; two index-omitted
-     fields of the same type cannot be told apart any other way, and a wrong ID in
-     `instance-config.json` fails silently for every later run. Delete the disposable
-     record, or restore the saved value, once the label is recorded.
+   - **Where every verification write goes, first**: on a disposable record created for
+     this purpose (named so it is obviously a test, deleted afterwards), never on a
+     prospect's record. If a disposable record is impossible for this modality, read and
+     keep the field's current value on the record you must use, and restore it at the end.
+     No write in this step happens anywhere else.
+   - **ID, persistence and label, by one sentinel write**: write a value nobody would type
+     through the ID (for a text field, `L99-FIELD-CHECK-<ID's last 6 hex>`) and read it
+     back through the API; that read-back is the persistence check. Then open the record in
+     the Apollo UI: the labeled field showing the sentinel is this ID's label. For a
+     picklist, where an option value is not unique to one field, snapshot the record's
+     visible fields in the UI before the write, set one option through the ID, and the
+     single field that changed is the one; if more than one field changed or none did, the
+     mapping is ambiguous and the ID stays `(unlabeled)`. This is the only thing that ties
+     an ID to a label; two index-omitted fields of the same type cannot be told apart any
+     other way, and a wrong ID in `instance-config.json` fails silently for every later
+     run. Delete the disposable record, or restore the saved value, once the label is
+     recorded.
    - **Type, on the field-definitions page** (the same page as step 3): the definition's
      type, never inferred from the value's shape, which proves persistence and nothing else.
    Until all three are confirmed the ID is recorded with the label `(unlabeled)` and is not
