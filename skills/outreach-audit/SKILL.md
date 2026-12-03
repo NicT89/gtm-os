@@ -11,6 +11,12 @@ Quality gate before any enrollment. Standard: show, don't tell. Every claim must
 
 Run the check in the plugin root's `references/version-check.md` (three sources in order, three outcomes, never blocks) and continue.
 
+## Messages outside the sequence
+
+A reply, a follow-up after a reply, or a one-off note to a senior leader is not a sequence
+touch: draft it with `exec-brief`. That skill defers to this spec for openers and does not
+restate it.
+
 ## The five-point email checklist
 
 Every email in a sequence must contain: (1) one specific signal reference (exact role title and days open, or raise amount and month); (2) one research artifact (a JD tool, growth number, funding detail, or stack element); (3) one mirror line using the recipient's own words where posts exist; (4) the honest engine reveal where it fits the angle; (5) a soft CTA, with hard meeting asks reserved for the final touches or engaged contacts. Falsifiability test: if the email could be sent to a different company unchanged, it fails.
