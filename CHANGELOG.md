@@ -12,6 +12,29 @@ section of this file — see MAINTAINING.md for how that extraction works.
 
 ## [Unreleased]
 
+## [1.19.0] - 2026-12-02
+
+Three skills for writing to and preparing for senior leaders, adapted with credit from Yue
+Zhao's "Be Brief. Be Brilliant. Be Gone." Upgrading needs no action.
+
+### Added
+- **`exec-brief`.** Writes or tightens any reply, follow-up, update, ask or decision memo to a
+  senior leader as What Changed / Why It Matters / What I Need, with one ask and this
+  plugin's no-invented-numbers rule. It owns messages outside an enrolled sequence and
+  defers to `outreach-audit`'s composition spec for openers and to `gtm-blueprint` for the
+  blueprint field rather than restating either. Modes for a cold note outside a sequence
+  and an SCQA decision memo live in its `references/message-types.md`.
+- **`exec-context`.** A one-page stakeholder record (priorities, role in the decision,
+  objections, how they decide) kept as Research Vault facts with the Vault's confidence
+  scale when the Vault is configured, otherwise as a file in the operator's workspace, plus
+  meeting prep. Intel questions for a champion are in its `references/intel-questions.md`.
+- **`exec-practice`.** Role-plays a skeptical executive or a buying-committee panel for a
+  discovery call, pitch, ask or update, then scores Be Brief, Be Brilliant and Be Gone from
+  1 to 5.
+- `outreach-audit` routes replies and one-off notes to leaders to `exec-brief`.
+- `NOTICE` and each new skill's `ATTRIBUTION.md` carry the credit the source repository asks
+  for, and name the other sources the skills paraphrase.
+
 ## [1.18.0] - 2026-11-28
 
 Two new CI checks, each built from a defect found while shipping 1.17.x, plus the

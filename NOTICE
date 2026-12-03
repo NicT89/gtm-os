@@ -59,3 +59,11 @@ The `skills/frontend-design` skill is adapted from anthropics/skills
 (https://github.com/anthropics/skills), licensed under the Apache License 2.0.
 Its license is kept at skills/frontend-design/LICENSE.txt, and the skill states
 the changes made to it.
+
+The `exec-brief`, `exec-context` and `exec-practice` skills are adapted from
+theuncommonexec/exec-skills (https://github.com/theuncommonexec/exec-skills),
+companion to "Be Brief. Be Brilliant. Be Gone." by Yue Zhao (The Uncommon
+Executive), published in Lenny's Newsletter. That repository carries no license
+file; its README grants use as "Free to use and share with credit to Yue Zhao,
+The Uncommon Executive." Each skill folder keeps that credit, and the other
+sources it paraphrases, in its ATTRIBUTION.md.
