@@ -23,6 +23,9 @@ runs/                  one file per engine run (signal scans, scrapes, blueprint
 audit-log/             append-only; every finding becomes a gate or a step
 sequences/             sequence drafts and their analytics
 research/              company research, JD intake, evidence, reports
+stack-audits/          the stack-audit skill's dated audits and kpis.md; created on its first
+                       run (the baseline). Not the same thing as audit-log/: these record the
+                       tools' state and KPIs, audit-log/ records engine findings
 ```
 
 `plays.json` and `scoring-config.json` sit next to `instance-config.json` when

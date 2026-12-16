@@ -50,3 +50,7 @@ gate_config.json
 # distilled, company-free learning reaches references/field-notes.md. Safety net for a
 # report saved into a clone of this repo by mistake.
 field-reports/
+
+# A company's stack audits and KPI file (stack-audit skill). They describe one company's
+# tools and numbers and live in its own workspace, never here.
+stack-audits/

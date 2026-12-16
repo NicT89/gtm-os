@@ -12,6 +12,39 @@ section of this file — see MAINTAINING.md for how that extraction works.
 
 ## [Unreleased]
 
+## [1.20.0] - 2026-12-16
+
+The stack audit: a dated record of a company's GTM tools from day one, the KPIs it chooses
+to track, and a progress diff on every run. Built on the tool profiles from 1.19.0. No action
+needed to upgrade; the next `gtm-onboard` run, or saying "run a stack audit", captures the
+baseline.
+
+### Added
+- **`stack-audit` skill.** Reads each connected platform through its tool profile (Apollo
+  and HubSpot today), never writes to any tool, and saves a dated audit in the workspace's
+  `stack-audits/` folder. The first run is the baseline. It agrees the company's KPIs in its
+  own words, measures them over one stated window, and on later runs diffs against the
+  baseline and the previous audit. The report covers what changed, KPI movement, the features
+  the company is leaving unused, and recommendations. It adds no human gate because it only
+  reads.
+- **`scripts/stack_audit.py`** with `check` and `diff`. `check` refuses a target with no
+  named source (it must read "set by <role> on YYYY-MM-DD" or "benchmark: <name> <https
+  link>"), a KPI or formula term no tool profile defines, formula syntax beyond `+ - * /` and
+  parentheses, and a null value with no reason. `diff` reports snapshot changes, each KPI's
+  difference and percentage, "not comparable" when the windows differ, and the gap to each
+  sourced target before and after. It never says "on track". `tests/test_stack_audit.py`
+  reintroduces each defect, and checks that the documented example files pass.
+- `skills/stack-audit/references/audit-files.md`: the KPI file, the audit file and the
+  report shape.
+
+### Changed
+- `gtm-onboard` Step 5 runs the stack-audit baseline instead of writing "not built". Step 6
+  adds a fourth default scheduled task, a weekly stack-audit report, created paused like the
+  others and switched on only after one run passes.
+- `references/workspace-schema.md` names `stack-audits/` and how it differs from
+  `audit-log/`. `.gitignore` ignores `stack-audits/` as a safety net.
+- `README.md` lists the skill.
+
 ## [1.19.0] - 2026-12-16
 
 The first half of the stack audit: per-platform tool profiles for Apollo and HubSpot, a check

@@ -74,19 +74,24 @@ label. Say once that the files are the fallback and the connector is the live ve
 
 ## Step 5: Stack audit, then Phase 0
 
-The stack audit (Apollo context center, fields, labels, sequences; HubSpot scopes,
-pipelines, properties, source tags) ships as its own skill in a later release. Until it
-exists, write "stack audit: not built in this version, skipped" to the audit log and say
-so. Then hand off to `provision-gtm-engine` Phase 0. Without Brand Kit OS, Phase 0 reads the
+Run the `stack-audit` skill to capture the **baseline**: the day-one state of each connected
+platform that has a tool profile (Apollo and HubSpot today), the KPIs the company chooses to
+track, and the gaps it is leaving unused. It only reads, and it saves the audit in
+`stack-audits/`. Every later progress report compares with this one, and a baseline cannot be
+captured after the fact, so do not skip it when a profiled platform is connected; with none
+connected, write "stack audit: no profiled platform connected, skipped" to the audit log and
+say so. Then hand off to `provision-gtm-engine` Phase 0. Without Brand Kit OS, Phase 0 reads the
 brand files Step 4 wrote rather than scraping twice; with the connector, the files are empty
 by design and Phase 0 runs its own site research and takes brand context from the connector.
 Gate 1 (ICP sign-off) is that skill's and is unchanged.
 
 ## Step 6: Scheduled tasks, last and paused
 
-Three defaults, created paused: weekly `gtm-signal-scan`, monthly `scrape-linkedin-posts`
+Four defaults, created paused: weekly `gtm-signal-scan`, monthly `scrape-linkedin-posts`
 refresh of active-tracked contacts, monthly brand-context drift check (site against the
-brand files; reports, writes nothing). Enrichment and enrollment are never scheduled. Before
+brand files; reports, writes nothing), and a weekly `stack-audit` progress report to the
+place the company chose (a Slack channel, a Drive folder or a shared doc; reads, and writes
+only its own audit file). Enrichment and enrollment are never scheduled. Before
 any task is switched on, run it once against one target in a fresh headless session and
 show the PASS/FAIL against real system state; a task is switched on only after its own run
 passed. Every task carries the failure rule: on a connector-auth failure it stops, writes
