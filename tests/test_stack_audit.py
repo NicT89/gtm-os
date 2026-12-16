@@ -320,6 +320,12 @@ class ReviewFindings(unittest.TestCase):
             data = audit()
             data["cross_tool"]["Meetings per reply"]["inputs"] = bad
             self.assertTrue(any("input" in p for p in sa.check_audit(data, KNOWN)), bad)
+        # A real profile KPI on a platform this audit skipped: only the platform guard fires.
+        data = audit()
+        del data["platforms"]["hubspot"]
+        data["cross_tool"]["Meetings per reply"]["inputs"] = ["hubspot:Open pipeline"]
+        self.assertTrue(any("platform this audit did not read" in p
+                            for p in sa.check_audit(data, KNOWN)))
 
     def test_no_target_gap_across_different_windows(self):
         """A 7-day count against a 30-day one is not movement toward a target."""

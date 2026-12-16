@@ -68,7 +68,7 @@ def paid_calls(root):
     apollo_mixed_companies_search. A row whose cost cell says Free is skipped."""
     path = root / CREDIT_DOC
     if not path.exists():
-        return frozenset()
+        return None  # unknown, not "nothing is paid": check_profile refuses Apollo calls then
     paid = set()
     for line in path.read_text(encoding="utf-8").splitlines():
         cells = [c.strip() for c in line.strip().strip("|").split("|")]
@@ -80,9 +80,14 @@ def paid_calls(root):
 
 
 def is_write(call, paid=frozenset()):
-    """True unless the name reads as a free, non-acting read (see READ_WORDS)."""
+    """True unless the name reads as a free, non-acting read (see READ_WORDS).
+
+    paid is None when the credit table could not be read; then no Apollo call can be shown
+    to be free, so every one counts as a write."""
     parts = call.split("_")
-    if any(part in WRITE_WORDS for part in parts) or call in paid:
+    if paid is None and parts[0] == "apollo":
+        return True
+    if any(part in WRITE_WORDS for part in parts) or (paid and call in paid):
         return True
     if call.split("_")[:2] == ["apollo", "agent"]:
         return True

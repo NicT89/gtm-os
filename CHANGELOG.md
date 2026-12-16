@@ -23,7 +23,8 @@ read, reproduced five defects. Each now has a test that fails when the fix is re
   paid search (`apollo_mixed_companies_search`, `apollo_organizations_job_postings`) and
   Apollo agents that act on the account passed. A call is now a read only with a read verb,
   no write word, not an Apollo agent, and not charged for in the credit table, which the
-  check reads rather than restating.
+  check reads rather than restating. If that table is missing, no Apollo call can be shown
+  to be free, so every one fails.
 - The same check read only the first table under a heading, so a writing call in a second
   Snapshot or KPIs table passed. It now reads every table.
 - A profile could not state **Not built**: that tier is a prose list in

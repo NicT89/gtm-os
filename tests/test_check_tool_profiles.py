@@ -252,6 +252,14 @@ class ReviewFindings(unittest.TestCase):
         self.assertNotIn("apollo_mixed_people_api_search", paid)
         self.assertTrue(ctp.is_write("apollo_mixed_companies_search", paid))
 
+    def test_a_missing_credit_table_makes_apollo_calls_unverifiable(self):
+        """With no credit table, a paid search must not pass as a free read."""
+        root = make_repo()
+        self.assertIsNone(ctp.paid_calls(root))
+        self.assertTrue(ctp.is_write("apollo_mixed_companies_search", None))
+        self.assertTrue(ctp.is_write("apollo_users_search", None))
+        self.assertFalse(ctp.is_write("acme_lists_index", None))
+
     def test_apollo_agents_and_unknown_verbs_are_writes(self):
         """An agent acts on the account; a name with no read verb fails safe."""
         for call in ("apollo_agent_connect_mailbox", "apollo_agent_fix_email_deliverability",
