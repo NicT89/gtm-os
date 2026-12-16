@@ -40,10 +40,12 @@ def audit(date="2026-12-01", window="last_30_days", baseline=True, reply=3.2, ma
     return {
         "date": date, "window": window, "baseline": baseline,
         "platforms": {
-            "apollo": {"snapshot": {"mailboxes": mailboxes, "sequences": {"count": 4}},
+            "apollo": {"scope": {"account": "acct-a", "reader": "RevOps lead"},
+                       "snapshot": {"mailboxes": mailboxes, "sequences": {"count": 4}},
                        "kpis": {"Reply rate": {"value": reply},
                                 "Meetings scheduled": {"value": 6}}},
-            "hubspot": {"snapshot": {"pipelines": 1},
+            "hubspot": {"scope": {"account": "portal-a", "reader": "RevOps lead"},
+                        "snapshot": {"pipelines": 1},
                         "kpis": {"Open pipeline": {"value": None,
                                                    "unknown_reason": "no amounts on deals"}}},
         },
@@ -299,6 +301,39 @@ class ReviewFindings(unittest.TestCase):
         row2 = next(r for r in sa.diff(a2, b2, target_kpis)["kpis"] if r["kpi"] == "Reply rate")
         self.assertNotIn("gap_before", row2["target"])
         self.assertIn("unit", row2["target"]["note"])
+
+    def test_a_missing_scope_is_refused_and_not_compared(self):
+        """Without a scope on both sides the diff cannot tell it read the same account."""
+        data = audit()
+        del data["platforms"]["hubspot"]["scope"]
+        self.assertTrue(any("hubspot.scope is required" in p for p in sa.check_audit(data, KNOWN)))
+        b = audit(date="2026-12-15", reply=4.0)
+        d = sa.diff(data, b)
+        self.assertIn("hubspot", d["not_compared"])
+        self.assertNotIn("hubspot", d["snapshot"])
+        self.assertFalse(any(r["platform"] == "hubspot" for r in d["kpis"]))
+
+    def test_a_cross_tool_kpi_from_an_uncompared_platform_is_not_compared(self):
+        """A cross-tool value moves when its input's account changed; that is not progress."""
+        a = audit()
+        b = audit(date="2026-12-15")
+        b["platforms"]["apollo"]["scope"] = {"account": "acct-b", "reader": "RevOps lead"}
+        b["cross_tool"]["Meetings per reply"]["value"] = 0.5
+        row = sa.diff(a, b)["cross_tool"][0]
+        self.assertIn("input platform not compared (apollo)", row["note"])
+        self.assertNotIn("difference", row)
+
+    def test_each_target_gap_uses_its_own_sides_unit(self):
+        """An earlier fraction must not be gapped against a percent target."""
+        a = audit()
+        a["platforms"]["apollo"]["kpis"]["Reply rate"].update({"value": 0.032, "unit": "fraction"})
+        b = audit(date="2026-12-15")
+        b["platforms"]["apollo"]["kpis"]["Reply rate"].update({"value": 4.0, "unit": "percent"})
+        row = next(r for r in sa.diff(a, b, kpis(unit="percent"))["kpis"]
+                   if r["kpi"] == "Reply rate")
+        self.assertNotIn("gap_before", row["target"])
+        self.assertEqual(row["target"]["gap_after"], 1.0)
+        self.assertIn("no gap_before", row["target"]["note"])
 
 
 class BaselineIsProtected(unittest.TestCase):

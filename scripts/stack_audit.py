@@ -223,10 +223,11 @@ def check_audit(data, known):
         if not isinstance(block.get("snapshot", {}), dict):
             problems.append(f"audit: {plat}.snapshot must be an object")
         scope = block.get("scope")
-        if scope is not None and (not isinstance(scope, dict) or not all(
-                isinstance(v, str) and v.strip() for v in scope.values()) or not scope):
-            problems.append(f"audit: {plat}.scope must be an object of text values "
-                            "(for example account and reader)")
+        if not isinstance(scope, dict) or not scope or not all(
+                isinstance(v, str) and v.strip() for v in scope.values()):
+            problems.append(f"audit: {plat}.scope is required: an object of text values "
+                            "(for example account and reader), so a later diff can tell "
+                            "whether it read the same thing")
         kpis = block.get("kpis", {})
         if not isinstance(kpis, dict):
             problems.append(f"audit: {plat}.kpis must be an object keyed by KPI name")
@@ -332,7 +333,10 @@ def diff(old, new, kpis_data=None):
             present = old.get("date") if a is not None else new.get("date")
             result["not_compared"][plat] = f"audited only on {present}"
             continue
-        if a.get("scope") and b.get("scope") and a["scope"] != b["scope"]:
+        if not a.get("scope") or not b.get("scope"):
+            result["not_compared"][plat] = "scope not recorded in one audit"
+            continue
+        if a["scope"] != b["scope"]:
             result["not_compared"][plat] = ("audited with a different account or reader "
                                             f"({a['scope']} vs {b['scope']})")
             continue
@@ -353,9 +357,18 @@ def diff(old, new, kpis_data=None):
                                              targets.get((plat, name))))
     ca, cb = old.get("cross_tool") or {}, new.get("cross_tool") or {}
     for name in sorted(set(ca) | set(cb)):
-        result["cross_tool"].append(kpi_change("cross-tool", name, ca.get(name), cb.get(name),
-                                               old.get("window"), new.get("window"),
-                                               targets.get(("cross", name))))
+        row = kpi_change("cross-tool", name, ca.get(name), cb.get(name),
+                         old.get("window"), new.get("window"), targets.get(("cross", name)))
+        # A cross-tool value is only as comparable as the platforms it reads from.
+        blocked = sorted({str(term).split(":", 1)[0]
+                          for side in (ca.get(name), cb.get(name)) if isinstance(side, dict)
+                          for term in (side.get("inputs") or [])
+                          if str(term).split(":", 1)[0] in result["not_compared"]})
+        if blocked:
+            for key in ("difference", "percent_change", "target"):
+                row.pop(key, None)
+            row["note"] = "not comparable: input platform not compared (" + ", ".join(blocked) + ")"
+        result["cross_tool"].append(row)
     return result
 
 
@@ -378,15 +391,18 @@ def kpi_change(plat, name, a, b, window_a, window_b, target):
     if target and is_num(target.get("value")):
         tv = target["value"]
         row["target"] = {"value": tv, "source": target.get("source"), "by": target.get("by")}
-        value_unit = (b or a or {}).get("unit") if isinstance(b or a, dict) else None
-        if target.get("unit") != value_unit:
-            row["target"]["note"] = (f"no gap: target unit {target.get('unit')} differs from "
-                                     f"measured unit {value_unit}")
-        else:
-            if isinstance(a, dict) and is_num(va):
-                row["target"]["gap_before"] = round(tv - va, 4)
-            if isinstance(b, dict) and is_num(vb):
-                row["target"]["gap_after"] = round(tv - vb, 4)
+        # Each side is gapped only against a target in its own unit.
+        notes = []
+        for key, side, value in (("gap_before", a, va), ("gap_after", b, vb)):
+            if not isinstance(side, dict) or not is_num(value):
+                continue
+            if side.get("unit") != target.get("unit"):
+                notes.append(f"no {key}: target unit {target.get('unit')} differs from "
+                             f"measured unit {side.get('unit')}")
+            else:
+                row["target"][key] = round(tv - value, 4)
+        if notes:
+            row["target"]["note"] = "; ".join(notes)
     return row
 
 

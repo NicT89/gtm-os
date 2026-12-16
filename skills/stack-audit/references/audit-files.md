@@ -67,6 +67,7 @@ recommended next. Every number quoted here appears in the data block.
                "Contacts replied": {"value": 20}}
     },
     "hubspot": {
+      "scope": {"account": "the company's HubSpot portal", "reader": "the RevOps lead"},
       "snapshot": {"deal_pipelines": 1, "custom_properties": {"DEAL": 3}},
       "kpis": {"Open pipeline": {"value": null, "unknown_reason": "deals carry no amounts"}}
     }
@@ -82,10 +83,13 @@ recommended next. Every number quoted here appears in the data block.
   keys every run so the diff lines up; never store contact or company records.
 - Every KPI value is a finite number, or `null` with an `unknown_reason`.
 - A rate carries a `unit` (`percent` or `fraction`), the same on every run and on its target.
-  The diff refuses to compare values, or compute a gap to a target, across different units.
+  The diff refuses to compare values across different units, and gaps each side against a
+  target only when that side's unit matches the target's.
 - One `window` for the whole audit. The diff refuses to compare two different windows.
-- `scope` says which account the platform was read from and by whom. The diff does not compare
-  a platform read with a different scope, because permissions alone can change the numbers.
+- `scope` is required on every platform: which account it was read from and by whom. The diff
+  does not compare a platform whose scope differs or is missing in either audit, because
+  permissions alone can change the numbers, and a cross-tool KPI reading from that platform is
+  not compared either.
 - `gap_evidence` holds the values the profile's Underused features table names as evidence.
 - A platform audited in one run and skipped in another is reported as not compared, never as
   everything removed.
