@@ -88,6 +88,9 @@ deployment value to a `{KEY}` first so none of your resolved IDs ever leave your
 | `gtm-signal-scan` | Weekly sourcing run: signal search, scoring, tiered enrichment, account/contact creation, list routing |
 | `gtm-blueprint` | Composes a motion-classified 30-day GTM plan per target company, behind a hard field-completeness gate |
 | `outreach-audit` | Quality gate before enrollment: personalization depth, merge tokens, honesty rules, A/B discipline, config defects |
+| `exec-brief` | Writes or tightens any reply, follow-up, update or decision memo to a senior leader: What Changed / Why It Matters / What I Need, one ask, no invented numbers. Adapted from Yue Zhao's exec-skills (credit) |
+| `exec-context` | Keeps a one-page record of what a stakeholder cares about now, in the Research Vault when configured, and preps you for the meeting or message. Adapted from Yue Zhao's exec-skills (credit) |
+| `exec-practice` | Plays a skeptical executive or a whole buying committee so you can rehearse a call, then scores you. Adapted from Yue Zhao's exec-skills (credit) |
 | `provision-gtm-engine` | Provisions the whole engine for a company from a single URL: context brief, ICP, fields, lists, sequences |
 | `scrape-linkedin-posts` | Scrapes posts and comments into an Airtable base and pushes a digest back to the CRM. Standalone, batch, or scheduled |
 | `jd-intake` | Turns a job posting into structured intake: Known/Unknown per field, an extended-search list, and interview questions |
