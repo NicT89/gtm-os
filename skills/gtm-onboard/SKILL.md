@@ -91,7 +91,9 @@ Four defaults, created paused: weekly `gtm-signal-scan`, monthly `scrape-linkedi
 refresh of active-tracked contacts, monthly brand-context drift check (site against the
 brand files; reports, writes nothing), and a weekly `stack-audit` progress report to the
 place the company chose (a Slack channel, a Drive folder or a shared doc; reads, and writes
-only its own audit file). Enrichment and enrollment are never scheduled. Before
+only its own audit file). The weekly report needs a baseline first: if Step 5 skipped it,
+create that task only after a person has run `stack-audit` interactively to capture one, so
+the headless trial below is never the baseline. Enrichment and enrollment are never scheduled. Before
 any task is switched on, run it once against one target in a fresh headless session and
 show the PASS/FAIL against real system state; a task is switched on only after its own run
 passed. Every task carries the failure rule: on a connector-auth failure it stops, writes

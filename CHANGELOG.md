@@ -34,6 +34,15 @@ baseline.
   difference and percentage, "not comparable" when the windows differ, and the gap to each
   sourced target before and after. It never says "on track". `tests/test_stack_audit.py`
   reintroduces each defect, and checks that the documented example files pass.
+- **The baseline is protected.** Audits are named `YYYY-MM-DD-HHMM.md` so two runs on one day
+  never share a path, are written to `stack-audits/pending/` and move in only after `check`
+  passes, and never replace an existing file. `check --dir` fails unless exactly one audit is
+  the baseline and it is the earliest. A scheduled run with no baseline stops instead of
+  becoming one.
+- **Comparisons refuse what they cannot compare:** different windows, different units (a rate
+  records `percent` or `fraction`, also on its target), a platform audited in only one of the
+  two runs (reported as not compared, never as everything removed), and a platform read with a
+  different account or reader (`scope`). Values must be finite: `NaN` and `1e999` are refused.
 - `skills/stack-audit/references/audit-files.md`: the KPI file, the audit file and the
   report shape.
 

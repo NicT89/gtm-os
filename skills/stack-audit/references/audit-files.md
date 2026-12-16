@@ -14,7 +14,7 @@ change their mind. One fenced `json` block:
 {
   "kpis": [
     {"name": "Reply rate", "platform": "apollo", "profile_kpi": "Reply rate",
-     "target": {"value": 5, "by": "2027-03-31",
+     "target": {"value": 5, "unit": "percent", "by": "2027-03-31",
                 "source": "set by Head of Sales on 2026-12-16"}},
     {"name": "Meetings per reply",
      "formula": "apollo:Meetings scheduled / apollo:Contacts replied"},
@@ -30,9 +30,12 @@ change their mind. One fenced `json` block:
   `set by <role> on YYYY-MM-DD` or `benchmark: <name> <https link>`. `by` is optional.
 - Write a role, not a person's name, in `set by`: the file may be shared with leadership.
 
-## `stack-audits/YYYY-MM-DD.md`
+## `stack-audits/YYYY-MM-DD-HHMM.md`
 
-One per audit. A summary for people first, then one fenced `json` block.
+One per audit, named with the time so two runs on one day never share a path. A run is written
+to `stack-audits/pending/` first and moves here only after `check` passes; it never replaces an
+existing file. The first audit is the baseline and is never rewritten. A summary for people
+first, then one fenced `json` block.
 
 ```markdown
 # Stack audit: 2026-12-16
@@ -54,9 +57,12 @@ recommended next. Every number quoted here appears in the data block.
   "baseline": true,
   "platforms": {
     "apollo": {
+      "scope": {"account": "the company's Apollo team", "reader": "the RevOps lead"},
       "snapshot": {"sequences": {"count": 4, "active": 2}, "mailboxes": 2,
-                   "context_center": {"icp_profile": true, "products": 1}},
-      "kpis": {"Reply rate": {"value": 3.2},
+                   "context_center": {"icp_profile": true, "products": 1},
+                   "gap_evidence": {"num_linkedin_tasks_scheduled": 0,
+                                    "num_conversations_recorded": 0}},
+      "kpis": {"Reply rate": {"value": 3.2, "unit": "percent"},
                "Meetings scheduled": {"value": 6},
                "Contacts replied": {"value": 20}}
     },
@@ -74,8 +80,15 @@ recommended next. Every number quoted here appears in the data block.
 
 - `snapshot` holds counts, names and states from the profile's Snapshot calls. Use the same
   keys every run so the diff lines up; never store contact or company records.
-- Every KPI value is a number, or `null` with an `unknown_reason`.
+- Every KPI value is a finite number, or `null` with an `unknown_reason`.
+- A rate carries a `unit` (`percent` or `fraction`), the same on every run and on its target.
+  The diff refuses to compare values, or compute a gap to a target, across different units.
 - One `window` for the whole audit. The diff refuses to compare two different windows.
+- `scope` says which account the platform was read from and by whom. The diff does not compare
+  a platform read with a different scope, because permissions alone can change the numbers.
+- `gap_evidence` holds the values the profile's Underused features table names as evidence.
+- A platform audited in one run and skipped in another is reported as not compared, never as
+  everything removed.
 
 ## The report
 

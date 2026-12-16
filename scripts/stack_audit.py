@@ -18,15 +18,22 @@ What `check` fails on:
       neither "set by <who> on YYYY-MM-DD" nor "benchmark: <name> <https link>". An
       unsourced target is how a number gets invented, so it is refused, not warned.
 
+What `check --dir` fails on: an audit file not named YYYY-MM-DD-HHMM.md, a data date
+that disagrees with the name, other than exactly one baseline, or a baseline that is not the
+earliest audit. The baseline is the day-one record and cannot be taken again, so it is the
+one thing in the folder that must never be overwritten. Runs waiting in pending/ are skipped.
+
 What `diff` reports between an earlier and a later audit: snapshot fields added, removed
-or changed per platform; each KPI's change, as a difference and a percentage when both
-values are numbers over the same window, "not comparable" when the windows differ; and, for
+or changed per platform, and "not compared" for a platform audited only once or read with a
+different account or reader (its `scope`); each KPI's change, as a difference and a percentage when both
+values are numbers over the same window, "not comparable" when the windows or units differ; and, for
 KPIs with a target in the kpis file, the distance to the target before and after. It does
 not say "on track": that is a judgment for the person reading it.
 
 Usage:
     python3 scripts/stack_audit.py check --audit stack-audits/2026-12-16.md [--kpis stack-audits/kpis.md]
     python3 scripts/stack_audit.py check --kpis stack-audits/kpis.md
+    python3 scripts/stack_audit.py check --dir stack-audits
     python3 scripts/stack_audit.py diff OLDER.md NEWER.md [--kpis stack-audits/kpis.md]
     Add --json for machine-readable output.
 
@@ -36,6 +43,7 @@ import argparse
 import ast
 import importlib.util
 import json
+import math
 import re
 import sys
 from pathlib import Path
@@ -49,7 +57,7 @@ _spec.loader.exec_module(ctp)
 
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 DATA_RE = re.compile(r"```json\s*\n(.*?)\n```", re.S)
-TERM_RE = re.compile(r"([a-z0-9-]+):([^+\-*/()]+?)\s*(?=$|[+\-*/()])")
+TERM_RE = re.compile(r"([a-z0-9][a-z0-9-]*):([^+\-*/()]+?)\s*(?=$|[+\-*/()])")
 ALLOWED_OPS = (ast.Add, ast.Sub, ast.Mult, ast.Div)
 
 
@@ -75,6 +83,19 @@ def arithmetic_only(expr):
     return True
 SET_BY_RE = re.compile(r"^set by .+ on \d{4}-\d{2}-\d{2}$", re.I)
 BENCHMARK_RE = re.compile(r"^benchmark: .+ https://\S+$", re.I)
+
+
+def is_num(value):
+    """A finite int or float, never a bool. JSON's NaN and 1e999 are not measurements."""
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
+def unit_problem(label, holder):
+    """'unit' is optional text ('percent', 'count', 'currency', ...); anything else fails."""
+    unit = holder.get("unit")
+    if unit is not None and (not isinstance(unit, str) or not unit.strip()):
+        return [f"{label}: unit must be text when given"]
+    return []
 
 
 class FileProblem(Exception):
@@ -118,8 +139,9 @@ def check_target(name, target):
     problems = []
     if not isinstance(target, dict):
         return [f"KPI {name!r}: target must be an object"]
-    if not isinstance(target.get("value"), (int, float)) or isinstance(target.get("value"), bool):
-        problems.append(f"KPI {name!r}: target has no numeric value")
+    if not is_num(target.get("value")):
+        problems.append(f"KPI {name!r}: target has no finite numeric value")
+    problems.extend(unit_problem(f"KPI {name!r} target", target))
     source = target.get("source")
     if not isinstance(source, str) or not (SET_BY_RE.match(source.strip())
                                            or BENCHMARK_RE.match(source.strip())):
@@ -145,6 +167,12 @@ def check_kpis(data, known):
             problems.append(f"KPI {name!r} is listed twice")
         names.add(name)
         platform, profile_kpi, formula = kpi.get("platform"), kpi.get("profile_kpi"), kpi.get("formula")
+        if platform is not None and not isinstance(platform, str):
+            problems.append(f"KPI {name!r}: platform must be text")
+            platform = None
+        if profile_kpi is not None and not isinstance(profile_kpi, str):
+            problems.append(f"KPI {name!r}: profile_kpi must be text")
+            profile_kpi = None
         if formula:
             if not isinstance(formula, str):
                 problems.append(f"KPI {name!r}: formula must be text")
@@ -194,14 +222,68 @@ def check_audit(data, known):
             continue
         if not isinstance(block.get("snapshot", {}), dict):
             problems.append(f"audit: {plat}.snapshot must be an object")
-        for kname, kval in (block.get("kpis") or {}).items():
+        scope = block.get("scope")
+        if scope is not None and (not isinstance(scope, dict) or not all(
+                isinstance(v, str) and v.strip() for v in scope.values()) or not scope):
+            problems.append(f"audit: {plat}.scope must be an object of text values "
+                            "(for example account and reader)")
+        kpis = block.get("kpis", {})
+        if not isinstance(kpis, dict):
+            problems.append(f"audit: {plat}.kpis must be an object keyed by KPI name")
+            kpis = {}
+        for kname, kval in kpis.items():
             if kname not in known[plat]:
                 problems.append(f"audit: {plat} KPI {kname!r} is not in its tool profile")
             problems.extend(check_value(f"{plat} KPI {kname!r}", kval))
-    for kname, kval in (data.get("cross_tool") or {}).items():
+    cross = data.get("cross_tool", {})
+    if not isinstance(cross, dict):
+        problems.append("audit: cross_tool must be an object keyed by KPI name")
+        cross = {}
+    for kname, kval in cross.items():
         problems.extend(check_value(f"cross-tool KPI {kname!r}", kval))
         if isinstance(kval, dict) and not kval.get("inputs"):
             problems.append(f"audit: cross-tool KPI {kname!r} must list its inputs")
+    return problems
+
+
+AUDIT_NAME_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})-(\d{4})\.md$")
+
+
+def check_history(folder):
+    """Problems with a stack-audits folder as a whole.
+
+    The baseline is the day-one record every report compares with, and it cannot be taken
+    again later. So: every audit file is named YYYY-MM-DD-HHMM.md (two runs on one day never
+    share a path), its data's date matches its name, exactly one file is the baseline, and
+    the baseline is the earliest. kpis.md and anything in pending/ are not audits.
+    """
+    if not folder.is_dir():
+        return [f"{folder}: not a folder"]
+    problems, baselines, dated = [], [], []
+    for path in sorted(folder.glob("*.md")):
+        if path.name == "kpis.md":
+            continue
+        match = AUDIT_NAME_RE.match(path.name)
+        if not match:
+            problems.append(f"{path.name}: audit files are named YYYY-MM-DD-HHMM.md")
+            continue
+        try:
+            data = read_data(path)
+        except FileProblem as e:
+            problems.append(str(e))
+            continue
+        if not isinstance(data, dict):
+            problems.append(f"{path.name}: no data block")
+            continue
+        if data.get("date") != match.group(1):
+            problems.append(f"{path.name}: data date {data.get('date')!r} does not match the name")
+        dated.append(path.name)
+        if data.get("baseline") is True:
+            baselines.append(path.name)
+    if dated and len(baselines) != 1:
+        problems.append(f"exactly one audit must be the baseline; found {baselines or 'none'}")
+    elif baselines and baselines[0] != min(dated):
+        problems.append(f"the baseline {baselines[0]} is not the earliest audit ({min(dated)})")
     return problems
 
 
@@ -214,9 +296,9 @@ def check_value(label, kval):
         if not isinstance(kval.get("unknown_reason"), str) or not kval["unknown_reason"].strip():
             return [f"audit: {label} is null with no unknown_reason; a silent null reads as zero"]
         return []
-    if isinstance(value, bool) or not isinstance(value, (int, float)):
-        return [f"audit: {label} value must be a number or null"]
-    return []
+    if not is_num(value):
+        return [f"audit: {label} value must be a finite number or null"]
+    return unit_problem(f"audit: {label}", kval)
 
 
 def _flat(prefix, obj, out):
@@ -241,9 +323,19 @@ def diff(old, new, kpis_data=None):
             key = kpi.get("formula") and ("cross", kpi["name"]) or \
                 (kpi.get("platform"), kpi.get("profile_kpi"))
             targets[key] = kpi["target"]
+    result["not_compared"] = {}
     for plat in sorted(set(old.get("platforms", {})) | set(new.get("platforms", {}))):
-        a = (old.get("platforms", {}).get(plat) or {})
-        b = (new.get("platforms", {}).get(plat) or {})
+        a = old.get("platforms", {}).get(plat)
+        b = new.get("platforms", {}).get(plat)
+        if a is None or b is None:
+            # A platform audited once and skipped once is not "everything removed".
+            present = old.get("date") if a is not None else new.get("date")
+            result["not_compared"][plat] = f"audited only on {present}"
+            continue
+        if a.get("scope") and b.get("scope") and a["scope"] != b["scope"]:
+            result["not_compared"][plat] = ("audited with a different account or reader "
+                                            f"({a['scope']} vs {b['scope']})")
+            continue
         fa, fb = _flat("", a.get("snapshot", {}), {}), _flat("", b.get("snapshot", {}), {})
         changes = []
         for key in sorted(set(fa) | set(fb)):
@@ -276,24 +368,33 @@ def kpi_change(plat, name, a, b, window_a, window_b, target):
         row["note"] = "only in one audit"
     elif window_a != window_b:
         row["note"] = f"not comparable: windows differ ({window_a} vs {window_b})"
-    elif isinstance(va, (int, float)) and isinstance(vb, (int, float)):
+    elif a.get("unit") != b.get("unit"):
+        row["note"] = f"not comparable: units differ ({a.get('unit')} vs {b.get('unit')})"
+    elif is_num(va) and is_num(vb):
         row["difference"] = round(vb - va, 4)
         row["percent_change"] = None if va == 0 else round((vb - va) / abs(va) * 100, 1)
     else:
         row["note"] = "unknown in at least one audit"
-    if target and isinstance(target.get("value"), (int, float)):
+    if target and is_num(target.get("value")):
         tv = target["value"]
         row["target"] = {"value": tv, "source": target.get("source"), "by": target.get("by")}
-        if isinstance(va, (int, float)):
-            row["target"]["gap_before"] = round(tv - va, 4)
-        if isinstance(vb, (int, float)):
-            row["target"]["gap_after"] = round(tv - vb, 4)
+        value_unit = (b or a or {}).get("unit") if isinstance(b or a, dict) else None
+        if target.get("unit") != value_unit:
+            row["target"]["note"] = (f"no gap: target unit {target.get('unit')} differs from "
+                                     f"measured unit {value_unit}")
+        else:
+            if isinstance(a, dict) and is_num(va):
+                row["target"]["gap_before"] = round(tv - va, 4)
+            if isinstance(b, dict) and is_num(vb):
+                row["target"]["gap_after"] = round(tv - vb, 4)
     return row
 
 
 def render_diff(d):
     """Human-readable progress diff."""
     lines = [f"Progress diff: {d['from']} -> {d['to']}", ""]
+    for plat, why in d.get("not_compared", {}).items():
+        lines.append(f"{plat}: not compared, {why}")
     for plat, changes in d["snapshot"].items():
         lines.append(f"{plat}: {len(changes)} snapshot change(s)")
         for c in changes:
@@ -326,6 +427,7 @@ def main(argv=None):
     c = sub.add_parser("check")
     c.add_argument("--audit")
     c.add_argument("--kpis")
+    c.add_argument("--dir", help="the stack-audits folder: checks the baseline is unique and earliest")
     c.add_argument("--json", action="store_true")
     d = sub.add_parser("diff")
     d.add_argument("older")
@@ -339,10 +441,10 @@ def main(argv=None):
     known = profile_kpis()
     try:
         if args.cmd == "check":
-            if not args.audit and not args.kpis:
-                print("check needs --audit, --kpis or both", file=sys.stderr)
+            if not args.audit and not args.kpis and not args.dir:
+                print("check needs --audit, --kpis, --dir or a combination", file=sys.stderr)
                 return 2
-            problems = []
+            problems = check_history(Path(args.dir)) if args.dir else []
             for flag, fn in (("audit", check_audit), ("kpis", check_kpis)):
                 path = getattr(args, flag)
                 if path:
@@ -363,6 +465,10 @@ def main(argv=None):
             return 2
         problems = [f"{args.older}: {p}" for p in check_audit(old, known)] + \
                    [f"{args.newer}: {p}" for p in check_audit(new, known)]
+        if args.kpis:
+            # A target reaching the report must have passed the same check as in Step 2.
+            problems += ([f"{args.kpis}: no ```json data block"] if kpis_data is None
+                         else [f"{args.kpis}: {p}" for p in check_kpis(kpis_data, known)])
         if problems:
             print(json.dumps({"ok": False, "problems": problems}, indent=2) if args.json
                   else "FAIL: fix the audits before diffing\n" + "\n".join(f"  - {p}" for p in problems))

@@ -27,7 +27,9 @@ the others as not audited, never as zero. For a platform below Native in the plu
 
 Look in the workspace's `stack-audits/` folder (create it if absent). No earlier audit means this
 run is the **baseline**: say so, because it is the reference every later report compares with.
-Read `stack-audits/kpis.md` if it exists.
+**A baseline is taken in a session with a person present**, because Step 2 needs their KPI
+choices. A scheduled or headless run that finds no baseline stops, writes nothing, and reports
+"no baseline yet: run a stack audit interactively first". Read `stack-audits/kpis.md` if it exists.
 
 ## Step 2: Agree the KPIs (first run, or when the user asks)
 
@@ -44,26 +46,34 @@ python3 <plugin root>/scripts/stack_audit.py check --kpis stack-audits/kpis.md
 ## Step 3: Read each platform
 
 Run the profile's **Snapshot** calls and nothing else; every one is a read. Record counts,
-names and states, never contact or company records. For Apollo, record credits at the start and
+names and states, never contact or company records. Also record, under `gap_evidence`, every
+value the profile's **Underused features** table names as its evidence, even when it is not a
+tracked KPI, so the report's gap findings rest on data in the file. Record the platform's
+`scope` (which account, read by whom) as the profile's first snapshot calls return it. For Apollo, record credits at the start and
 the end: a difference means a call spent credits, which is a defect to report. Ask the profile's
 **Usage questions** on the baseline run and when an answer has plainly changed.
 
 ## Step 4: Measure the KPIs
 
 Use the profile's source call and metric for each, over one stated window for the whole audit.
+Give every rate a `unit` and keep it the same on every run and on its target: on the baseline,
+check whether the call returns a fraction or a percent and record what it returned.
 A zero is checked once with a query that should return something (`known-failure-modes.md`
 row 7). A value that cannot be measured is recorded as null with the reason, never as zero.
 
 ## Step 5: Write the audit and check it
 
-Save `stack-audits/YYYY-MM-DD.md` in the format in `references/audit-files.md`: a short summary
-for people, then the data block. Then:
+Write the audit to `stack-audits/pending/YYYY-MM-DD-HHMM.md` in the format in
+`references/audit-files.md`: a short summary for people, then the data block. Then:
 
 ```bash
-python3 <plugin root>/scripts/stack_audit.py check --audit stack-audits/YYYY-MM-DD.md --kpis stack-audits/kpis.md
+python3 <plugin root>/scripts/stack_audit.py check --audit stack-audits/pending/<file> --kpis stack-audits/kpis.md
 ```
 
-Fix what it reports before going on.
+Fix what it reports. Only a passing audit moves into `stack-audits/`, and it **never replaces an
+existing file**: an interrupted or failing run stays in `pending/` and is not history. After
+the move, `check --dir stack-audits` confirms there is exactly one baseline and it is the
+earliest audit.
 
 ## Step 6: Diff and report
 

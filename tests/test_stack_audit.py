@@ -99,7 +99,7 @@ class KpisFile(unittest.TestCase):
 
     def test_a_target_with_no_value_is_refused(self):
         """A target is a number."""
-        self.assertTrue(any("no numeric value" in p
+        self.assertTrue(any("no finite numeric value" in p
                             for p in sa.check_kpis(kpis(value="high"), KNOWN)))
 
     def test_a_bad_by_date_is_refused(self):
@@ -156,7 +156,7 @@ class AuditFile(unittest.TestCase):
         """'about 4%' is not a measurement."""
         data = audit()
         data["platforms"]["apollo"]["kpis"]["Reply rate"]["value"] = "about 4%"
-        self.assertTrue(any("must be a number or null" in p for p in sa.check_audit(data, KNOWN)))
+        self.assertTrue(any("must be a finite number or null" in p for p in sa.check_audit(data, KNOWN)))
 
     def test_a_platform_without_a_profile_is_refused(self):
         """Nothing is audited from a platform GTM OS has no profile for."""
@@ -230,6 +230,136 @@ class Diff(unittest.TestCase):
         self.assertIsNone(row["percent_change"])
 
 
+class ReviewFindings(unittest.TestCase):
+    """Each defect CodeRabbit found on the 1.20.0 PR, reproduced first, now pinned."""
+
+    def test_an_unspaced_subtraction_parses(self):
+        """'a:X-b:Y' is two terms and a minus, not a platform named '-b'."""
+        data = {"kpis": [{"name": "Delivered less bounced",
+                          "formula": "apollo:Emails sent-apollo:Bounces"}]}
+        self.assertEqual(sa.check_kpis(data, KNOWN), [])
+
+    def test_wrong_collection_types_are_problems_not_crashes(self):
+        """kpis as a list, cross_tool as a list, platform as a list: reported, never raised."""
+        bad = audit()
+        bad["platforms"]["apollo"]["kpis"] = [1]
+        bad["cross_tool"] = [1]
+        problems = sa.check_audit(bad, KNOWN)
+        self.assertTrue(any("apollo.kpis must be an object" in p for p in problems))
+        self.assertTrue(any("cross_tool must be an object" in p for p in problems))
+        data = {"kpis": [{"name": "x", "platform": ["apollo"], "profile_kpi": "Reply rate"}]}
+        self.assertTrue(any("platform must be text" in p for p in sa.check_kpis(data, KNOWN)))
+
+    def test_an_empty_list_is_not_silently_accepted(self):
+        """[] used to pass through an `or {}`."""
+        bad = audit()
+        bad["platforms"]["apollo"]["kpis"] = []
+        self.assertTrue(any("must be an object" in p for p in sa.check_audit(bad, KNOWN)))
+
+    def test_nan_and_infinity_are_refused(self):
+        """json.loads accepts NaN and 1e999; neither is a measurement or a target."""
+        for value in (float("nan"), float("inf"), json.loads("1e999")):
+            with self.subTest(value=value):
+                bad = audit()
+                bad["platforms"]["apollo"]["kpis"]["Reply rate"]["value"] = value
+                self.assertTrue(sa.check_audit(bad, KNOWN))
+                self.assertTrue(sa.check_kpis(kpis(value=value), KNOWN))
+
+    def test_a_skipped_platform_is_not_reported_as_removed(self):
+        """Apollo audited at baseline and skipped next time is 'not compared', not 'removed'."""
+        later = audit(date="2026-12-15")
+        del later["platforms"]["apollo"]
+        result = sa.diff(audit(), later)
+        self.assertNotIn("apollo", result["snapshot"])
+        self.assertIn("audited only on 2026-12-01", result["not_compared"]["apollo"])
+        self.assertFalse(any(r["platform"] == "apollo" for r in result["kpis"]))
+
+    def test_a_different_account_or_reader_is_not_compared(self):
+        """Two audits read by different users can differ for permission reasons alone."""
+        a, b = audit(), audit(date="2026-12-15", reply=9.0)
+        a["platforms"]["apollo"]["scope"] = {"account": "acct-a", "reader": "RevOps lead"}
+        b["platforms"]["apollo"]["scope"] = {"account": "acct-a", "reader": "an SDR"}
+        result = sa.diff(a, b)
+        self.assertIn("different account or reader", result["not_compared"]["apollo"])
+        self.assertFalse(any(r["platform"] == "apollo" for r in result["kpis"]))
+
+    def test_different_units_are_not_compared_or_gapped(self):
+        """A fraction against a percent target would report a wildly wrong gap."""
+        a = audit()
+        a["platforms"]["apollo"]["kpis"]["Reply rate"]["unit"] = "fraction"
+        b = audit(date="2026-12-15", reply=4.0)
+        b["platforms"]["apollo"]["kpis"]["Reply rate"]["unit"] = "percent"
+        row = next(r for r in sa.diff(a, b)["kpis"] if r["kpi"] == "Reply rate")
+        self.assertIn("units differ", row["note"])
+        target_kpis = kpis(unit="percent")
+        a2 = audit()
+        a2["platforms"]["apollo"]["kpis"]["Reply rate"].update({"value": 0.032, "unit": "fraction"})
+        b2 = audit(date="2026-12-15")
+        b2["platforms"]["apollo"]["kpis"]["Reply rate"].update({"value": 0.04, "unit": "fraction"})
+        row2 = next(r for r in sa.diff(a2, b2, target_kpis)["kpis"] if r["kpi"] == "Reply rate")
+        self.assertNotIn("gap_before", row2["target"])
+        self.assertIn("unit", row2["target"]["note"])
+
+
+class BaselineIsProtected(unittest.TestCase):
+    """The day-one record cannot be retaken, so the folder check guards it."""
+
+    def folder(self, files):
+        """Write {name: data or None} into a fresh stack-audits folder and return it."""
+        root = Path(tempfile.mkdtemp()) / "stack-audits"
+        root.mkdir()
+        for name, data in files.items():
+            text = "# x\n" if data is None else "# x\n\n```json\n" + json.dumps(data) + "\n```\n"
+            (root / name).write_text(text, encoding="utf-8")
+        return root
+
+    def test_a_valid_history_passes(self):
+        """One baseline, earliest, names matching dates; kpis.md is skipped."""
+        root = self.folder({"2026-12-01-0900.md": audit(),
+                            "2026-12-15-0900.md": audit(date="2026-12-15", baseline=False),
+                            "kpis.md": kpis()})
+        self.assertEqual(sa.check_history(root), [])
+
+    def test_two_runs_on_one_day_get_two_files(self):
+        """A same-day trial does not overwrite the baseline: the time is in the name."""
+        root = self.folder({"2026-12-01-0900.md": audit(),
+                            "2026-12-01-0930.md": audit(baseline=False)})
+        self.assertEqual(sa.check_history(root), [])
+
+    def test_a_second_baseline_fails(self):
+        """A rerun that marks itself baseline is caught."""
+        root = self.folder({"2026-12-01-0900.md": audit(),
+                            "2026-12-15-0900.md": audit(date="2026-12-15")})
+        self.assertTrue(any("exactly one audit must be the baseline" in p
+                            for p in sa.check_history(root)))
+
+    def test_no_baseline_fails(self):
+        """A folder of audits with no day-one record cannot report progress."""
+        root = self.folder({"2026-12-15-0900.md": audit(date="2026-12-15", baseline=False)})
+        self.assertTrue(sa.check_history(root))
+
+    def test_a_baseline_that_is_not_earliest_fails(self):
+        """An earlier audit with a later baseline means the baseline was retaken."""
+        root = self.folder({"2026-12-01-0900.md": audit(baseline=False),
+                            "2026-12-15-0900.md": audit(date="2026-12-15")})
+        self.assertTrue(any("is not the earliest" in p for p in sa.check_history(root)))
+
+    def test_bad_names_and_mismatched_dates_fail(self):
+        """A date-only name can collide; a name and date that disagree mislead the diff."""
+        root = self.folder({"2026-12-01.md": audit(),
+                            "2026-12-02-0900.md": audit(baseline=False)})
+        problems = sa.check_history(root)
+        self.assertTrue(any("named YYYY-MM-DD-HHMM" in p for p in problems))
+        self.assertTrue(any("does not match the name" in p for p in problems))
+
+    def test_pending_runs_are_not_history(self):
+        """An unchecked run waits in pending/ and is never read as an audit."""
+        root = self.folder({"2026-12-01-0900.md": audit()})
+        (root / "pending").mkdir()
+        (root / "pending" / "2026-12-02-0900.md").write_text("# broken\n", encoding="utf-8")
+        self.assertEqual(sa.check_history(root), [])
+
+
 class DocumentedExamplesPass(unittest.TestCase):
     """The format doc's examples are what people copy; they must pass the check they describe."""
 
@@ -265,6 +395,21 @@ class Cli(unittest.TestCase):
         bad = audit(date="2026-12-15")
         bad["platforms"]["apollo"]["kpis"]["Reply rate"]["value"] = "high"
         code, _ = self.run_main("diff", str(write(audit())), str(write(bad)))
+        self.assertEqual(code, 1)
+
+    def test_diff_checks_the_kpis_file(self):
+        """A diff given an unsourced target refuses rather than printing source: null."""
+        code, _ = self.run_main("diff", str(write(audit())),
+                                str(write(audit(date="2026-12-15"))),
+                                "--kpis", str(write(kpis(source="gut feel"))))
+        self.assertEqual(code, 1)
+
+    def test_diff_refuses_a_kpis_file_with_no_data_block(self):
+        """A KPI file with no data block used to drop every target silently."""
+        path = Path(tempfile.mkdtemp()) / "kpis.md"
+        path.write_text("# no data\n", encoding="utf-8")
+        code, _ = self.run_main("diff", str(write(audit())),
+                                str(write(audit(date="2026-12-15"))), "--kpis", str(path))
         self.assertEqual(code, 1)
 
     def test_diff_json_output(self):
