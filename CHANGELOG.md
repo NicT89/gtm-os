@@ -43,8 +43,8 @@ baseline.
   records `percent` or `fraction`, also on its target), a platform audited in only one of the
   two runs (reported as not compared, never as everything removed), and a platform read with a
   different account or reader (`scope`, now required on every platform), plus any cross-tool
-  KPI reading from such a platform. Each side is gapped against a target only in the target's
-  unit. Values must be finite: `NaN` and `1e999` are refused.
+  KPI reading from such a platform. Every value and target must carry a `unit`, and each side is gapped
+  against a target only in the target's unit. Values must be finite: `NaN` and `1e999` are refused.
 - `skills/stack-audit/references/audit-files.md`: the KPI file, the audit file and the
   report shape.
 

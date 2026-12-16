@@ -63,8 +63,8 @@ recommended next. Every number quoted here appears in the data block.
                    "gap_evidence": {"num_linkedin_tasks_scheduled": 0,
                                     "num_conversations_recorded": 0}},
       "kpis": {"Reply rate": {"value": 3.2, "unit": "percent"},
-               "Meetings scheduled": {"value": 6},
-               "Contacts replied": {"value": 20}}
+               "Meetings scheduled": {"value": 6, "unit": "count"},
+               "Contacts replied": {"value": 20, "unit": "count"}}
     },
     "hubspot": {
       "scope": {"account": "the company's HubSpot portal", "reader": "the RevOps lead"},
@@ -73,7 +73,7 @@ recommended next. Every number quoted here appears in the data block.
     }
   },
   "cross_tool": {
-    "Meetings per reply": {"value": 0.3,
+    "Meetings per reply": {"value": 0.3, "unit": "ratio",
                            "inputs": ["apollo:Meetings scheduled", "apollo:Contacts replied"]}
   }
 }
@@ -82,7 +82,8 @@ recommended next. Every number quoted here appears in the data block.
 - `snapshot` holds counts, names and states from the profile's Snapshot calls. Use the same
   keys every run so the diff lines up; never store contact or company records.
 - Every KPI value is a finite number, or `null` with an `unknown_reason`.
-- A rate carries a `unit` (`percent` or `fraction`), the same on every run and on its target.
+- Every measured value and every target carries a `unit` (`percent`, `fraction`, `count`,
+  `currency`, ...), the same on every run; a rate's scale is never left to be guessed.
   The diff refuses to compare values across different units, and gaps each side against a
   target only when that side's unit matches the target's.
 - One `window` for the whole audit. The diff refuses to compare two different windows.

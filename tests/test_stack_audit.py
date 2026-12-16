@@ -26,7 +26,8 @@ KNOWN = sa.profile_kpis()
 
 def kpis(**target_overrides):
     """A valid kpis data block: one profile KPI with a sourced target, one formula."""
-    target = {"value": 5, "source": "set by Head of Sales on 2026-12-16", "by": "2027-03-31"}
+    target = {"value": 5, "unit": "percent", "source": "set by Head of Sales on 2026-12-16",
+              "by": "2027-03-31"}
     target.update(target_overrides)
     return {"kpis": [
         {"name": "Reply rate", "platform": "apollo", "profile_kpi": "Reply rate", "target": target},
@@ -42,14 +43,14 @@ def audit(date="2026-12-01", window="last_30_days", baseline=True, reply=3.2, ma
         "platforms": {
             "apollo": {"scope": {"account": "acct-a", "reader": "RevOps lead"},
                        "snapshot": {"mailboxes": mailboxes, "sequences": {"count": 4}},
-                       "kpis": {"Reply rate": {"value": reply},
-                                "Meetings scheduled": {"value": 6}}},
+                       "kpis": {"Reply rate": {"value": reply, "unit": "percent"},
+                                "Meetings scheduled": {"value": 6, "unit": "count"}}},
             "hubspot": {"scope": {"account": "portal-a", "reader": "RevOps lead"},
                         "snapshot": {"pipelines": 1},
                         "kpis": {"Open pipeline": {"value": None,
                                                    "unknown_reason": "no amounts on deals"}}},
         },
-        "cross_tool": {"Meetings per reply": {"value": 0.3, "inputs": [
+        "cross_tool": {"Meetings per reply": {"value": 0.3, "unit": "ratio", "inputs": [
             "apollo:Meetings scheduled", "apollo:Contacts replied"]}},
     }
 
@@ -170,7 +171,7 @@ class AuditFile(unittest.TestCase):
     def test_a_kpi_not_in_the_profile_is_refused(self):
         """Audits record only KPIs a profile defines."""
         data = audit()
-        data["platforms"]["apollo"]["kpis"]["Vibes"] = {"value": 1}
+        data["platforms"]["apollo"]["kpis"]["Vibes"] = {"value": 1, "unit": "count"}
         self.assertTrue(any("'Vibes' is not in its tool profile" in p
                             for p in sa.check_audit(data, KNOWN)))
 
@@ -301,6 +302,15 @@ class ReviewFindings(unittest.TestCase):
         row2 = next(r for r in sa.diff(a2, b2, target_kpis)["kpis"] if r["kpi"] == "Reply rate")
         self.assertNotIn("gap_before", row2["target"])
         self.assertIn("unit", row2["target"]["note"])
+
+    def test_a_missing_unit_is_refused_on_values_and_targets(self):
+        """With no unit on either side, 0.032 then 3.2 would diff as a hundredfold rise."""
+        data = audit()
+        del data["platforms"]["apollo"]["kpis"]["Reply rate"]["unit"]
+        self.assertTrue(any("unit is required" in p for p in sa.check_audit(data, KNOWN)))
+        target_kpis = kpis()
+        del target_kpis["kpis"][0]["target"]["unit"]
+        self.assertTrue(any("unit is required" in p for p in sa.check_kpis(target_kpis, KNOWN)))
 
     def test_a_missing_scope_is_refused_and_not_compared(self):
         """Without a scope on both sides the diff cannot tell it read the same account."""

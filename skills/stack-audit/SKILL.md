@@ -56,7 +56,7 @@ the end: a difference means a call spent credits, which is a defect to report. A
 ## Step 4: Measure the KPIs
 
 Use the profile's source call and metric for each, over one stated window for the whole audit.
-Give every rate a `unit` and keep it the same on every run and on its target: on the baseline,
+Give every value and target a `unit` (`count`, `percent`, `fraction`, ...) and keep it the same on every run: for a rate, on the baseline,
 check whether the call returns a fraction or a percent and record what it returned.
 A zero is checked once with a query that should return something (`known-failure-modes.md`
 row 7). A value that cannot be measured is recorded as null with the reason, never as zero.

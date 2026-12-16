@@ -91,10 +91,13 @@ def is_num(value):
 
 
 def unit_problem(label, holder):
-    """'unit' is optional text ('percent', 'count', 'currency', ...); anything else fails."""
+    """'unit' is required text ('percent', 'fraction', 'count', 'currency', ...).
+
+    Required, not optional: two values with no unit would look like the same scale, so a rate
+    recorded as 0.032 one week and 3.2 the next would diff as a hundredfold rise."""
     unit = holder.get("unit")
-    if unit is not None and (not isinstance(unit, str) or not unit.strip()):
-        return [f"{label}: unit must be text when given"]
+    if not isinstance(unit, str) or not unit.strip():
+        return [f"{label}: unit is required ('percent', 'fraction', 'count', ...)"]
     return []
 
 
