@@ -62,6 +62,10 @@ still matches the repo.
 listed above. Several have first-rate MCP servers — see the coverage map. What is missing
 is our side, and this file will keep saying so until that changes.
 
+This file says how well GTM OS speaks a platform. What a stack audit reads from it, what to
+ask the team and which KPIs it reports live in its tool profile, under
+[`tool-profiles/`](tool-profiles/), which must state the same tier as this file.
+
 ## What a skill must do about this
 
 Any skill that touches a platform outside the Native tier says so **before** it acts, once,

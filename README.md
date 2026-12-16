@@ -98,7 +98,7 @@ deployment value to a `{KEY}` first so none of your resolved IDs ever leave your
 | `environment-setup` | Diagnoses and wires the connectors, from whatever state you are already in |
 | `play-builder` | Defines your plays (which accounts go to which list, sequence and persona) in your own words, and builds the Apollo fields, lists and inactive sequences each one needs |
 | `gtm-os-demo` | The offline demo: the real decision logic over synthetic accounts, no connectors, no credits. Run it first, and again with your config before the first live scan |
-| `gtm-os-feedback` | Files a bug, feature request or skill feedback upstream as a redacted issue you approve before it is sent; without `gh` it hands you the body and the right form |
+| `gtm-os-feedback` | Files a bug, feature request or skill feedback upstream as a redacted issue you approve before it is sent; without `gh` it hands you the body and the right form. A field report (something that worked) is written as a redacted markdown file you share instead |
 | `gtm-onboard` | The front door for a new deployment: connectors (strong recommendations, declines recorded), session mode, Project instructions to paste, the workspace and its audit, brand context from Brand Kit OS or from provenance-labeled files, hand-off to `provision-gtm-engine`, scheduled tasks last after a live-fire run |
 | `pmf-five-gate-playbook` | Runs the product-fit exercise for any customer or project: scores segments on Pull, Prove, Pay, Use, Keep, builds the reverse ICP from the customer base, discovers buyer paths from evidence, and keeps an open-questions log |
 | `evidence-register` | Builds the evidence behind a report: highlighted web screenshots with evidence IDs, breadcrumbs for internal sources, a claim ledger, and an engagement question database |
@@ -159,6 +159,11 @@ is the accumulated platform knowledge. A **not built** platform has no path here
 that one is genuinely unsupported, however good the vendor's own MCP server is. The list
 below is the reference stack.
 
+What a stack audit reads from each platform, which questions it asks your team, which
+features teams commonly leave unused and which KPIs the platform can report are in its tool
+profile under [`references/tool-profiles/`](references/tool-profiles/): Apollo and HubSpot
+today.
+
 - **CRM** (required) — Apollo is the reference implementation: signal source, CRM,
   enrichment, sequences, analytics.
 - **Apify** (required *for post scraping*) — LinkedIn post and comment scraping.
@@ -207,7 +212,14 @@ Say **"report this bug"**, **"send feedback"** or **"request a feature"** and th
 `gtm-os-feedback` skill files a redacted GitHub issue you approve before it is sent;
 [`CONTRIBUTING.md`](CONTRIBUTING.md) says what it strips and what to expect back. The same
 three forms are at <https://github.com/NicT89/gtm-os/issues/new/choose> if you would rather
-type one. Nothing from your instance belongs in either: no IDs, no prospect or customer
+type one.
+
+Something that **worked** is a field report: say **"write a field report"** and the same
+skill turns it into a redacted markdown file you share with the maintainer by whatever
+route suits you. It is never filed. Learnings that hold for every install are recorded in
+[`references/field-notes.md`](references/field-notes.md).
+
+Nothing from your instance belongs in either: no IDs, no prospect or customer
 names, no credentials. A credential or an instance value you find *in this repo* is a
 security report, not an issue: [`SECURITY.md`](SECURITY.md).
 

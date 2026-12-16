@@ -20,7 +20,8 @@ SCRIPT = REPO_ROOT / "scripts" / "feedback.py"
 sys.path.insert(0, str(REPO_ROOT / "scripts"))
 
 from feedback import (  # noqa: E402
-    AREAS, FORMS, KINDS, MARKER, known_targets, paste_url, render, validate,
+    ALL_KINDS, AREAS, FIELD_REPORT_MARKER, FORMS, KINDS, LOCAL_KINDS, MARKER, known_targets,
+    paste_url, render, validate,
 )
 from setup_feedback import MAX_NOTE_CHARS, token_for  # noqa: E402
 
@@ -332,7 +333,99 @@ class TheCliBehaves(unittest.TestCase):
         proc = subprocess.run([sys.executable, str(SCRIPT), "--schema"],
                               capture_output=True, text=True)
         self.assertEqual(proc.returncode, 0)
-        self.assertEqual(set(json.loads(proc.stdout)["sections"]), set(KINDS))
+        self.assertEqual(set(json.loads(proc.stdout)["sections"]), set(ALL_KINDS))
+
+
+def field_report(**overrides):
+    """A valid field report: something that worked, to be shared, never filed."""
+    report = {
+        "kind": "field-report",
+        "target": "gtm-signal-scan",
+        "plugin_version": "1.19.0",
+        "surface": "claude-code",
+        "title": "Scraping posts before the list add fixed empty summaries",
+        "sections": {
+            "changed": "Moved the post scrape ahead of the enrichment list add.",
+            "platforms": "Apollo, Apify",
+            "moved": "Summaries filled on every Excellent-tier contact in the next run, "
+                     "counted from the run's audit log.",
+            "default": "Yes: the order is the same for every install.",
+        },
+    }
+    report.update(overrides)
+    return report
+
+
+class FieldReportsAreSharedNotFiled(unittest.TestCase):
+    """A field report goes to the maintainer as a file the reporter shares, never as an issue."""
+
+    def run_cli(self, report, *extra):
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+            json.dump(report, f)
+        return subprocess.run([sys.executable, str(SCRIPT), "--report", f.name, *extra],
+                              capture_output=True, text=True)
+
+    def test_field_report_is_a_local_kind_with_no_issue_form(self):
+        """It must stay out of FORMS, or the form tests would demand an issue form for it."""
+        self.assertIn("field-report", LOCAL_KINDS)
+        self.assertNotIn("field-report", KINDS)
+        self.assertNotIn("field-report", FORMS)
+
+    def test_a_valid_field_report_renders_with_its_own_marker_and_every_section(self):
+        """The body carries the field-report marker, not the issue marker, and each prompt."""
+        body = body_for(field_report())
+        self.assertIn(FIELD_REPORT_MARKER, body)
+        self.assertNotIn(MARKER, body)
+        for _key, prompt in LOCAL_KINDS["field-report"]:
+            self.assertIn(prompt, body)
+        self.assertIn("not filed anywhere", body)
+
+    def test_a_field_report_is_redacted_like_any_other_kind(self):
+        """Client identifiers are stripped before the reporter sees the file."""
+        report = field_report()
+        report["sections"]["changed"] = f"Rebuilt {TABLE_ID} and emailed ops@example.com."
+        body = body_for(report)
+        self.assertNotIn(TABLE_ID, body)
+        self.assertNotIn("ops@example.com", body)
+        self.assertIn("[redacted:", body)
+
+    def test_a_missing_field_report_section_is_rejected(self):
+        """Every section is required, the default question included."""
+        report = field_report()
+        del report["sections"]["default"]
+        problems, _ = validate(report)
+        self.assertTrue(any("'default' is required" in p for p in problems))
+
+    def test_submit_is_refused_for_a_field_report(self):
+        """Even with a token, a field report is never filed."""
+        proc = self.run_cli(field_report(), "--submit", "--confirm", "anything")
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn("never filed", proc.stderr)
+
+    def test_out_writes_the_markdown_file(self):
+        """--out saves exactly what was shown, title as the heading."""
+        out_dir = Path(tempfile.mkdtemp())
+        path = out_dir / "field-reports" / "report.md"
+        proc = self.run_cli(field_report(), "--out", str(path))
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        text = path.read_text("utf-8")
+        self.assertTrue(text.startswith("# [field-report] "))
+        self.assertIn(FIELD_REPORT_MARKER, text)
+        self.assertIn("nothing has been sent", proc.stdout)
+
+    def test_out_is_refused_for_a_filed_kind(self):
+        """A bug report is filed or pasted, never saved as a field report."""
+        path = Path(tempfile.mkdtemp()) / "x.md"
+        proc = self.run_cli(good_report(), "--out", str(path))
+        self.assertEqual(proc.returncode, 2)
+        self.assertFalse(path.exists())
+
+    def test_json_mode_has_no_paste_url_or_token(self):
+        """Nothing to paste into GitHub and nothing to confirm."""
+        out = json.loads(self.run_cli(field_report(), "--json").stdout)
+        self.assertEqual(out["verdict"], "READY")
+        self.assertNotIn("paste_url", out)
+        self.assertNotIn("confirm_token", out)
 
 
 if __name__ == "__main__":

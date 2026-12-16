@@ -6,7 +6,7 @@ the one this file makes cheap.
 
 ## Report a bug, ask for a feature, or rate a skill
 
-Three ways, in the order they cost you the least:
+Four ways, in the order they cost you the least:
 
 1. **From the engine.** Say "report this bug", "send feedback" or "request a feature" in
    the session where it happened. The `gtm-os-feedback` skill asks you three questions,
@@ -15,7 +15,14 @@ Three ways, in the order they cost you the least:
    the right form instead.
 2. **From GitHub.** <https://github.com/NicT89/gtm-os/issues/new/choose> has the same
    three forms: bug, feature request, skill feedback.
-3. **By email**, for anything that must not be public: a credential or an instance
+3. **A field report**, for something that worked and might become a default. Say "write a
+   field report". The same skill asks four questions (what you changed, which platforms,
+   what moved and where each figure came from, whether it should be a default), redacts
+   it the same way, and saves it as a markdown file in your workspace. It is never filed:
+   share the file with the maintainer by email, Slack or however suits you. Learnings that
+   hold for every install become dated rows in
+   [`references/field-notes.md`](references/field-notes.md); the report itself stays with you.
+4. **By email**, for anything that must not be public: a credential or an instance
    value you found in this repo, or a skill that could write somewhere it should not.
    That is a security report; [`SECURITY.md`](SECURITY.md) says where it goes.
 
