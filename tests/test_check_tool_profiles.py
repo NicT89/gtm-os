@@ -237,6 +237,52 @@ class Cli(unittest.TestCase):
         self.assertEqual(self.run_main(root)[0], 2)
 
 
+class ReviewFindings(unittest.TestCase):
+    """Defects an independent review of 1.19.0 reproduced; each was fixed in 1.20.1."""
+
+    def test_a_paid_call_from_the_credit_table_is_a_write(self):
+        """A search that costs a credit is not a free read, whatever its verb says."""
+        root = make_repo()
+        (root / "references" / "apollo-credit-costs.md").write_text(
+            "| Action | Cost |\n|---|---|\n"
+            "| Company search (`mixed_companies/search`) | 1 credit per search |\n"
+            "| People search (`mixed_people/api_search`) | **Free** |\n", encoding="utf-8")
+        paid = ctp.paid_calls(root)
+        self.assertIn("apollo_mixed_companies_search", paid)
+        self.assertNotIn("apollo_mixed_people_api_search", paid)
+        self.assertTrue(ctp.is_write("apollo_mixed_companies_search", paid))
+
+    def test_a_missing_credit_table_makes_apollo_calls_unverifiable(self):
+        """With no credit table, a paid search must not pass as a free read."""
+        root = make_repo()
+        self.assertIsNone(ctp.paid_calls(root))
+        self.assertTrue(ctp.is_write("apollo_mixed_companies_search", None))
+        self.assertTrue(ctp.is_write("apollo_users_search", None))
+        self.assertFalse(ctp.is_write("acme_lists_index", None))
+
+    def test_apollo_agents_and_unknown_verbs_are_writes(self):
+        """An agent acts on the account; a name with no read verb fails safe."""
+        for call in ("apollo_agent_connect_mailbox", "apollo_agent_fix_email_deliverability",
+                     "acme_thing_frobnicate"):
+            self.assertTrue(ctp.is_write(call), call)
+        # An agent whose name happens to carry a read verb still acts on the account.
+        self.assertTrue(ctp.is_write("apollo_agent_list_and_fix"))
+
+    def test_a_second_table_in_a_section_is_read(self):
+        """A writing call below a clean first table is still caught."""
+        text = VALID.replace("## Usage questions",
+                             "| Call | Note |\n|---|---|\n| `acme_lists_delete` | x |\n\n"
+                             "## Usage questions")
+        self.assertTrue(any("acme_lists_delete" in p for p in problems_for(text)))
+
+    def test_a_not_built_platform_can_state_its_tier(self):
+        """Not built is a prose list in platform-support.md and must still parse."""
+        support = SUPPORT + "\n### Not built\n\n**Acme CRM, Gamma**, and anything else.\n"
+        support = support.replace("| **Acme CRM** | CRM | evidence |\n", "")
+        text = VALID.replace("**Native**, per", "**Not built**, per")
+        self.assertEqual(problems_for(text, support), [])
+
+
 class RealRepo(unittest.TestCase):
     """The profiles that ship must pass, and there must be some to check."""
 
@@ -247,7 +293,7 @@ class RealRepo(unittest.TestCase):
         tiers = ctp.platform_tiers(REPO_ROOT)
         for path in found:
             with self.subTest(profile=path.name):
-                self.assertEqual(ctp.check_profile(path, tiers), [])
+                self.assertEqual(ctp.check_profile(path, tiers, ctp.paid_calls(REPO_ROOT)), [])
 
     def test_apollo_and_hubspot_profiles_ship(self):
         """Phase 1 of the stack audit depends on both."""

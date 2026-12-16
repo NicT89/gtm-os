@@ -42,8 +42,16 @@ SECTIONS = [
 ]
 TIERS = {"Native", "Generic", "Not built"}
 
-# A call is a write if any underscore-separated part of its name is one of these. Reads are
-# named search, index, show, get, query, list, discover, report, profile, stats.
+CREDIT_DOC = Path("references") / "apollo-credit-costs.md"
+
+# A call counts as a read only when its name has a read verb, no write word, is not a paid call
+# in the credit table, and is not an Apollo agent (agents act: they connect mailboxes, fix
+# deliverability, rewrite sequences). Anything else is treated as a write, so an unknown verb
+# fails safe instead of slipping through.
+READ_WORDS = {
+    "search", "index", "show", "get", "query", "list", "discover", "report", "reports",
+    "profile", "stats", "details",
+}
 WRITE_WORDS = {
     "create", "update", "delete", "add", "remove", "send", "approve", "merge", "purchase",
     "complete", "skip", "run", "enrich", "match", "validate", "import", "upload", "publish",
@@ -52,9 +60,38 @@ WRITE_WORDS = {
 CALL_RE = re.compile(r"`([a-z][a-z0-9_]*)`")
 
 
-def is_write(call):
-    """True when the call's name says it changes something or spends to fetch it."""
-    return any(part in WRITE_WORDS for part in call.split("_"))
+def paid_calls(root):
+    """Apollo tool names for every endpoint the credit table charges for.
+
+    Read from the table rather than restated here: a row like
+    '| Company search (`mixed_companies/search`) | 1 credit per search |' names
+    apollo_mixed_companies_search. A row whose cost cell says Free is skipped."""
+    path = root / CREDIT_DOC
+    if not path.exists():
+        return None  # unknown, not "nothing is paid": check_profile refuses Apollo calls then
+    paid = set()
+    for line in path.read_text(encoding="utf-8").splitlines():
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if not line.lstrip().startswith("|") or len(cells) < 2 or "free" in cells[1].lower():
+            continue
+        for endpoint in re.findall(r"`([a-z_]+/[a-z_]+)`", cells[0]):
+            paid.add("apollo_" + endpoint.replace("/", "_"))
+    return frozenset(paid)
+
+
+def is_write(call, paid=frozenset()):
+    """True unless the name reads as a free, non-acting read (see READ_WORDS).
+
+    paid is None when the credit table could not be read; then no Apollo call can be shown
+    to be free, so every one counts as a write."""
+    parts = call.split("_")
+    if paid is None and parts[0] == "apollo":
+        return True
+    if any(part in WRITE_WORDS for part in parts) or (paid and call in paid):
+        return True
+    if call.split("_")[:2] == ["apollo", "agent"]:
+        return True
+    return not any(part in READ_WORDS for part in parts)
 
 
 def split_sections(text):
@@ -64,17 +101,19 @@ def split_sections(text):
 
 
 def table_rows(body):
-    """Return the data rows of the first markdown table in body, each a list of cells."""
-    rows, seen_header = [], False
+    """Return the data rows of EVERY markdown table in body, each a list of cells.
+
+    Every table, not the first: a second table under the same heading is still read, so a
+    writing call cannot hide below a clean first table."""
+    rows, in_table = [], False
     for line in body.splitlines():
         line = line.strip()
         if not line.startswith("|"):
-            if seen_header and rows:
-                break
+            in_table = False
             continue
         cells = [c.strip() for c in line.strip("|").split("|")]
-        if not seen_header:
-            seen_header = True
+        if not in_table:
+            in_table = True  # this line is the table's header row
             continue
         if all(re.fullmatch(r":?-+:?", c) for c in cells if c):
             continue
@@ -96,6 +135,13 @@ def platform_tiers(root):
         row = re.match(r"^\|\s*\*\*(.+?)\*\*\s*\|", line)
         if current and row:
             tiers[row.group(1).strip()] = current
+        elif current == "Not built" and line.startswith("**"):
+            # Not built is written as a bold, comma-separated list of names, not a table.
+            bold = re.match(r"^\*\*(.+?)\*\*", line)
+            for name in re.split(r",\s*", bold.group(1)) if bold else []:
+                name = name.strip()
+                if name and " as " not in name:
+                    tiers[name] = current
     return tiers
 
 
@@ -105,7 +151,7 @@ def platform_name(text):
     return m.group(1).strip() if m else None
 
 
-def check_profile(path, tiers):
+def check_profile(path, tiers, paid=frozenset()):
     """Return a list of problems with one profile."""
     text = path.read_text(encoding="utf-8")
     problems = []
@@ -127,7 +173,7 @@ def check_profile(path, tiers):
         if not calls:
             problems.append(f"Snapshot row names no call: {row[0] if row else ''!r}")
         for call in calls:
-            if is_write(call):
+            if is_write(call, paid):
                 problems.append(f"Snapshot names a writing call: {call}")
 
     kpis = table_rows(body.get("KPIs", ""))
@@ -139,7 +185,7 @@ def check_profile(path, tiers):
             problems.append(f"KPI {name!r} has no source call")
             continue
         for call in CALL_RE.findall(row[2]):
-            if is_write(call):
+            if is_write(call, paid):
                 problems.append(f"KPI {name!r} is sourced from a writing call: {call}")
 
     failures = body.get("Known failure modes", "")
@@ -185,7 +231,8 @@ def main(argv=None):
         print(json.dumps({"ok": False, "problem": message}) if args.json else message)
         return 2
     tiers = platform_tiers(root)
-    results = {str(p.relative_to(root)): check_profile(p, tiers) for p in found}
+    paid = paid_calls(root)
+    results = {str(p.relative_to(root)): check_profile(p, tiers, paid) for p in found}
     ok = not any(results.values())
     if args.json:
         print(json.dumps({"ok": ok, "profiles": results}, indent=2))

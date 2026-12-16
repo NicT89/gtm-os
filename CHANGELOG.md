@@ -12,6 +12,29 @@ section of this file — see MAINTAINING.md for how that extraction works.
 
 ## [Unreleased]
 
+## [1.20.1] - 2026-12-16
+
+### Fixed
+
+An independent review of the 1.19.0 and late 1.20.0 code, which no hosted reviewer had
+read, reproduced five defects. Each now has a test that fails when the fix is removed.
+
+- `scripts/check_tool_profiles.py` treated any call without a write word as a read, so a
+  paid search (`apollo_mixed_companies_search`, `apollo_organizations_job_postings`) and
+  Apollo agents that act on the account passed. A call is now a read only with a read verb,
+  no write word, not an Apollo agent, and not charged for in the credit table, which the
+  check reads rather than restating. If that table is missing, no Apollo call can be shown
+  to be free, so every one fails.
+- The same check read only the first table under a heading, so a writing call in a second
+  Snapshot or KPIs table passed. It now reads every table.
+- A profile could not state **Not built**: that tier is a prose list in
+  `platform-support.md` and was never parsed. It is now.
+- `scripts/stack_audit.py` accepted any truthy cross-tool `inputs`, and the diff only blocks a
+  cross-tool KPI when it can read the platform from each input. Inputs must now be a list of
+  `platform:Profile KPI`, each naming an audited platform and a profile KPI.
+- The diff refused to compare values across different windows but still printed target gaps
+  for both, which read as movement. It no longer computes gaps across windows.
+
 ## [1.20.0] - 2026-12-16
 
 The stack audit: a dated record of a company's GTM tools from day one, the KPIs it chooses
