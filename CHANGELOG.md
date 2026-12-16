@@ -12,6 +12,44 @@ section of this file — see MAINTAINING.md for how that extraction works.
 
 ## [Unreleased]
 
+## [1.19.0] - 2026-12-16
+
+The first half of the stack audit: per-platform tool profiles for Apollo and HubSpot, a check
+that keeps them safe for a read-only audit, and a way to tell the maintainer what worked.
+Upgrading needs no action.
+
+### Added
+- **Tool profiles** in `references/tool-profiles/`, starting with `apollo.md` and
+  `hubspot.md`. Each profile has six fixed sections: the read-only calls a stack audit makes
+  and what it records, questions to ask the team, features teams commonly leave unused (each
+  with how the audit tells), the KPIs the platform reports with the exact call and metric
+  behind each, links to the known failure modes that apply, and the platform's support tier.
+  Metric names come from the connectors' own tool descriptions; where a description does not
+  define a metric, the profile says "as Apollo defines" rather than guess. KPI targets are
+  not in profiles: they belong to each company and need a named source.
+- **`scripts/check_tool_profiles.py`.** Fails on a missing or out-of-order section, a
+  snapshot or KPI call whose name says it writes, a KPI with no source call, a tier that is
+  not Native, Generic or Not built, a tier that disagrees with `platform-support.md`, and a
+  failure-modes section with neither a link nor "None recorded yet." It runs in CI through
+  `tests/test_check_tool_profiles.py`, which reintroduces each defect and shows it caught.
+- **Field reports.** `gtm-os-feedback` has a fourth kind, `field-report`, for something
+  that worked and might become a default: what you changed, which platforms, what moved
+  (each figure with its source), and whether it should be a default. It is redacted and
+  shown like the other kinds, then saved as a markdown file in your workspace with `--out`.
+  It is never filed; `--submit` refuses it. Share the file with the maintainer however suits
+  you. Accepted learnings become dated rows in the new `references/field-notes.md`.
+- `.gitignore` ignores `field-reports/`, so a report saved into a clone of this repo by
+  mistake is not committed.
+
+### Changed
+- `README.md`, `CONTRIBUTING.md`, `references/platform-support.md` and `docs/ROADMAP.md`
+  point at the tool profiles and field reports.
+
+### Next
+- 1.20.0: the `stack-audit` skill that reads these profiles: a dated baseline, recurring
+  audits, KPIs (per tool and across tools), progress diffs, and a weekly leadership report
+  created paused. It fills the "stack audit: not built" step in `gtm-onboard`.
+
 ## [1.18.0] - 2026-11-28
 
 Two new CI checks, each built from a defect found while shipping 1.17.x, plus the

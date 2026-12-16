@@ -1,6 +1,6 @@
 ---
 name: gtm-os-feedback
-description: Report a bug, request a feature, or send feedback on a GTM OS skill to the maintainers as a redacted GitHub issue the user approves before it is filed. Use when the user says "report this bug", "send feedback", "file an issue", "request a feature", "this skill did the wrong thing", "tell the maintainer", "GTM OS should be able to", "log this for the plugin", or when any skill produces a result the user says is wrong and they want it fixed upstream rather than worked around. Routes security reports to the private channel first; otherwise collects the kind, the skill, the version and the surface, strips instance IDs, email addresses, credentials and private links (names are removed by the reporter, not detected), shows the exact body, waits for the user's yes, and files it only through a command the user approves. Works without gh or a shell by handing over the body and the matching issue form.
+description: Report a bug, request a feature, or send feedback on a GTM OS skill to the maintainers as a redacted GitHub issue the user approves before it is filed, or write a field report (something that worked and should become a default) as a redacted markdown file the user shares. Use when the user says "report this bug", "send feedback", "file an issue", "request a feature", "this skill did the wrong thing", "tell the maintainer", "GTM OS should be able to", "log this for the plugin", "write a field report", "give me a feedback report", "this worked, tell the maintainer", "share what worked", or when any skill produces a result the user says is wrong and they want it fixed upstream rather than worked around. Routes security reports to the private channel first; otherwise collects the kind, the skill, the version and the surface, strips instance IDs, email addresses, credentials and private links (names are removed by the reporter, not detected), shows the exact body, waits for the user's yes, and files it only through a command the user approves. Works without gh or a shell by handing over the body and the matching issue form.
 ---
 
 # GTM OS feedback
@@ -40,6 +40,9 @@ Three kinds, and the kind decides the sections:
 | `bug` | A skill, script, gate or reference did the wrong thing | what you ran, what happened, what you expected |
 | `feature` | Something the engine should do and does not | what you want, what it would let you do, how you handle it today |
 | `skill-feedback` | A skill ran to completion and the result could be better | what worked, where it fell short, what you would change |
+| `field-report` | Something worked at this company and might become a default for every install | what you changed, which platforms, what moved (before and after, each figure with its source), whether it should be a default |
+
+A `field-report` is **never filed**: see "Field reports" below for how it ends.
 
 Then the target: the skill directory name, or `plugin`, `setup`, `docs`, `scripts`,
 `connectors`, `other`. The script rejects anything else, on purpose: a free-typed name is
@@ -111,6 +114,29 @@ hand, naming each thing you left out.
 
 Report the issue URL back, and if the same defect blocked a run, say what the user can do
 in the meantime (the stop message usually says).
+
+## Field reports
+
+A field report runs Steps 0 to 2 the same way: classified, asked section by section in the
+user's words, redacted, rendered, shown in full. It ends differently:
+
+```bash
+python3 <plugin root>/scripts/feedback.py --report report.json \
+  --out field-reports/<YYYY-MM-DD>-<target>.md
+```
+
+That writes the markdown file in the user's own workspace and sends nothing; `--submit`
+refuses this kind. The user shares the file however suits them: pasted into the
+maintainer's workspace, or sent by email or Slack. Tell them it goes nowhere on its own.
+
+**The "what moved" section carries the no-invented-numbers rule.** Every figure in it names
+where it came from: the company's own stack audit, a named report, or a date they counted
+it. A figure with no source is written as the direction of change instead ("more replies
+than before"), never as an estimate.
+
+The maintainer reads it and, if the learning holds for every install, records it as a dated
+row in the plugin root's `references/field-notes.md`. The raw report never enters the
+repository: it describes one company.
 
 ## Rules that do not bend
 

@@ -44,3 +44,9 @@ instance-config.json
 # Cheap safety net; salvaged from that delivery's .gitignore before it was deleted.
 instance/
 gate_config.json
+
+# Field reports from teams running GTM OS (gtm-os-feedback, kind field-report). Each one
+# describes a single company, so it belongs in the maintainer's own workspace. Only the
+# distilled, company-free learning reaches references/field-notes.md. Safety net for a
+# report saved into a clone of this repo by mistake.
+field-reports/

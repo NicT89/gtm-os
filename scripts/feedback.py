@@ -37,6 +37,17 @@ Without gh, or in a chat session with no shell, the render step is still the rig
 output: --json carries a `paste_url` that opens the matching issue form on GitHub with
 the title filled in, and the body is pasted by hand.
 
+Field reports
+-------------
+A `field-report` is the other direction: not a defect but something that worked at one
+company and might become a default for everyone. It is never filed. It renders through the
+same validation and redaction into a markdown file the reporter shares however they like
+(pasted into the maintainer's workspace, sent by email or Slack). `--submit` refuses it.
+The maintainer reads it and, if the learning is universal, records it as a dated row in
+references/field-notes.md; the raw report never enters the repo.
+
+    python3 scripts/feedback.py --report f.json --out field-reports/2026-12-16-apollo.md
+
 Usage:
     python3 scripts/feedback.py --report feedback.json
     python3 scripts/feedback.py --report feedback.json --submit --confirm <token>
@@ -83,6 +94,20 @@ KINDS = {
     ],
 }
 
+# Kinds that are rendered for the reporter to share and never filed. They have no issue
+# form, so they are kept apart from KINDS, which every filed kind and its form share.
+LOCAL_KINDS = {
+    "field-report": [
+        ("changed", "What you changed"),
+        ("platforms", "Which platforms or tools it touched"),
+        ("moved", "What moved: before and after, each figure with where it came from "
+                  "(your own stack audit, a named report, or a date you counted it)"),
+        ("default", "Should this become a default for every GTM OS install, and why or why not"),
+    ],
+}
+ALL_KINDS = {**KINDS, **LOCAL_KINDS}
+FIELD_REPORT_MARKER = "<!-- gtm-os:field-report:v1 -->"
+
 SURFACES = {"claude-code", "cowork", "claude-chat", "scheduled", "other"}
 
 # The matching GitHub issue form for each kind, under .github/ISSUE_TEMPLATE/.
@@ -107,8 +132,8 @@ def validate(report):
     cleaned = {"redactions": []}
 
     kind = report.get("kind")
-    if not isinstance(kind, str) or kind not in KINDS:
-        problems.append(f"kind must be one of {sorted(KINDS)}")
+    if not isinstance(kind, str) or kind not in ALL_KINDS:
+        problems.append(f"kind must be one of {sorted(ALL_KINDS)}")
         kind = None
     cleaned["kind"] = kind
 
@@ -167,8 +192,8 @@ def validate(report):
         problems.append("sections must be an object keyed by section name")
         sections = {}
     cleaned["sections"] = {}
-    if kind in KINDS:
-        for key, _prompt in KINDS[kind]:
+    if kind in ALL_KINDS:
+        for key, _prompt in ALL_KINDS[kind]:
             text = sections.get(key)
             if not isinstance(text, str) or not text.strip():
                 problems.append(f"section {key!r} is required for kind {kind!r}")
@@ -180,7 +205,7 @@ def validate(report):
             cleaned_text, kinds = redact_note(text.strip())
             cleaned["redactions"].extend(kinds)
             cleaned["sections"][key] = cleaned_text
-        extra = set(sections) - {k for k, _ in KINDS[kind]}
+        extra = set(sections) - {k for k, _ in ALL_KINDS[kind]}
         if extra:
             problems.append(f"unknown section(s) for kind {kind!r}: {sorted(extra)}")
 
@@ -191,7 +216,8 @@ def render(cleaned):
     """Return (title, body). Pure formatting; nothing new is added here."""
     kind = cleaned["kind"]
     title = f"[{kind}] {cleaned['title']}"
-    lines = [MARKER, "",
+    local = kind in LOCAL_KINDS
+    lines = [FIELD_REPORT_MARKER if local else MARKER, "",
              f"**Kind:** {kind}  ",
              f"**Target:** `{cleaned['target']}`  ",
              f"**Plugin version:** {cleaned['plugin_version']} "
@@ -202,7 +228,7 @@ def render(cleaned):
         lines += [f"- {c['name']}: {c['state']} ({STATES[c['state']]})"
                   for c in cleaned["connectors"]]
         lines.append("")
-    for key, prompt in KINDS[kind]:
+    for key, prompt in ALL_KINDS[kind]:
         lines += [f"### {prompt}", "", cleaned["sections"][key], ""]
     count = len(cleaned["redactions"])
     if count:
@@ -211,9 +237,43 @@ def render(cleaned):
                      f"reporter ({kinds}); each is marked in place._")
     else:
         lines.append("_Nothing needed stripping from this report._")
-    lines += ["", "_Filed by the gtm-os-feedback skill. This exact title and body were shown to "
-              "the reporter before filing._"]
+    if local:
+        lines += ["", "_Rendered by the gtm-os-feedback skill and shared by its author. It is "
+                  "not filed anywhere; the maintainer decides whether any of it becomes a "
+                  "default._"]
+    else:
+        lines += ["", "_Filed by the gtm-os-feedback skill. This exact title and body were "
+                  "shown to the reporter before filing._"]
     return title, "\n".join(lines)
+
+
+def render_local(args, title, body, cleaned):
+    """Render a never-filed kind: print it, optionally write it to --out, refuse --submit."""
+    if args.submit:
+        message = (f"Refusing to submit: a {cleaned['kind']} is never filed. Share the "
+                   "rendered markdown with the maintainer instead.")
+        if args.json:
+            print(json.dumps({"verdict": "NOT_FILED", "detail": message}, indent=2))
+        else:
+            print(message, file=sys.stderr)
+        sys.exit(1)
+    document = f"# {title}\n\n{body}\n"
+    if args.out:
+        out = Path(args.out)
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(document, encoding="utf-8")
+    if args.json:
+        print(json.dumps({"verdict": "READY", "title": title, "body": body,
+                          "redactions": cleaned["redactions"], "written_to": args.out},
+                         indent=2))
+    else:
+        print(document)
+        print("--- nothing has been sent ---")
+        if args.out:
+            print(f"Written to {args.out}. Share that file with the maintainer.")
+        else:
+            print("Show this to the reporter; re-run with --out PATH to save it.")
+    sys.exit(0)
 
 
 def paste_url(kind, title):
@@ -230,13 +290,16 @@ def main():
                         help="File the issue upstream. Requires --confirm.")
     parser.add_argument("--confirm", metavar="TOKEN",
                         help="The token printed by the render step.")
+    parser.add_argument("--out", metavar="PATH",
+                        help="field-report only: write the rendered markdown to this file.")
     parser.add_argument("--schema", action="store_true", help="Print the input shape and exit.")
     parser.add_argument("--json", action="store_true", help="Emit the result as JSON.")
     args = parser.parse_args()
 
     if args.schema:
         print(json.dumps({
-            "kind": sorted(KINDS),
+            "kind": sorted(ALL_KINDS),
+            "not_filed": sorted(LOCAL_KINDS),
             "target": "a skill directory name, or one of " + ", ".join(sorted(AREAS)),
             "plugin_version": "x.y.z",
             "version_check": sorted(VERSION_CHECK_OUTCOMES - {"not recorded"}),
@@ -244,7 +307,7 @@ def main():
             "connectors": [{"name": sorted(CONNECTORS), "state": sorted(STATES)}],
             "title": f"one line, <= {MAX_TITLE_CHARS} chars",
             "sections": {kind: {key: prompt for key, prompt in sections}
-                         for kind, sections in KINDS.items()},
+                         for kind, sections in ALL_KINDS.items()},
         }, indent=2))
         sys.exit(0)
 
@@ -271,6 +334,12 @@ def main():
 
     title, body = render(cleaned)
     token = token_for(title + "\n" + body)
+
+    if cleaned["kind"] in LOCAL_KINDS:
+        return render_local(args, title, body, cleaned)
+    if args.out:
+        print("--out is for field-report only; other kinds are filed or pasted.", file=sys.stderr)
+        sys.exit(2)
 
     if not args.submit:
         if args.json:
