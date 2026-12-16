@@ -245,8 +245,25 @@ def check_audit(data, known):
         cross = {}
     for kname, kval in cross.items():
         problems.extend(check_value(f"cross-tool KPI {kname!r}", kval))
-        if isinstance(kval, dict) and not kval.get("inputs"):
+        if not isinstance(kval, dict):
+            continue
+        inputs = kval.get("inputs")
+        if not isinstance(inputs, list) or not inputs:
             problems.append(f"audit: cross-tool KPI {kname!r} must list its inputs")
+            continue
+        # The diff reads the platform from each input to decide comparability, so an input it
+        # cannot parse would let a value from an uncompared platform through as progress.
+        for term in inputs:
+            plat, _, kpi = term.partition(":") if isinstance(term, str) else ("", "", "")
+            if not plat or not kpi.strip():
+                problems.append(f"audit: cross-tool KPI {kname!r} input {term!r} must read "
+                                "'platform:Profile KPI'")
+            elif plat not in platforms:
+                problems.append(f"audit: cross-tool KPI {kname!r} input {term!r} names a "
+                                "platform this audit did not read")
+            elif kpi.strip() not in known.get(plat, set()):
+                problems.append(f"audit: cross-tool KPI {kname!r} input {term!r} is not a "
+                                f"KPI in the {plat} tool profile")
     return problems
 
 
@@ -394,6 +411,10 @@ def kpi_change(plat, name, a, b, window_a, window_b, target):
     if target and is_num(target.get("value")):
         tv = target["value"]
         row["target"] = {"value": tv, "source": target.get("source"), "by": target.get("by")}
+        if window_a != window_b:
+            # A count over 7 days against one over 30 is not movement toward a target.
+            row["target"]["note"] = "no gap: the two audits use different windows"
+            return row
         # Each side is gapped only against a target in its own unit.
         notes = []
         for key, side, value in (("gap_before", a, va), ("gap_after", b, vb)):

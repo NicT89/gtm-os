@@ -40,10 +40,13 @@ change since baseline only. This is the repo's no-invented-numbers rule applied 
 python3 scripts/check_tool_profiles.py
 ```
 
-It fails on a missing or out-of-order section, a snapshot or KPI call whose name says it
-writes, a KPI row with no source call, a tier that is not one of the three, a tier that
+It fails on a missing or out-of-order section, a snapshot or KPI call that is not a free
+read, a KPI row with no source call, a tier that is not one of the three, a tier that
 disagrees with `platform-support.md`, and a failure-modes section with neither a link nor
-"None recorded yet." `tests/test_check_tool_profiles.py` reintroduces each defect and shows
+"None recorded yet." A free read is a name with a read verb (search, index, show, get, query,
+list, discover, report, profile, stats, details), no write word, not an Apollo agent, and not
+charged for in `references/apollo-credit-costs.md`; anything else fails safe as a write. Every
+table under a heading is checked, not only the first. `tests/test_check_tool_profiles.py` reintroduces each defect and shows
 it caught. The check is about shape; whether a usage question is a good question is review.
 
 ## Adding a platform

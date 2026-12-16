@@ -312,6 +312,24 @@ class ReviewFindings(unittest.TestCase):
         del target_kpis["kpis"][0]["target"]["unit"]
         self.assertTrue(any("unit is required" in p for p in sa.check_kpis(target_kpis, KNOWN)))
 
+    def test_cross_tool_inputs_must_name_an_audited_platform_and_profile_kpi(self):
+        """An input the diff cannot parse would let an uncompared platform through."""
+        for bad in ("apollo:Meetings scheduled / apollo:Contacts replied",
+                    ["Apollo:Meetings scheduled"], ["Meetings scheduled (apollo)"],
+                    ["salesforce:Deals"], ["hubspot:Nonexistent KPI"]):
+            data = audit()
+            data["cross_tool"]["Meetings per reply"]["inputs"] = bad
+            self.assertTrue(any("input" in p for p in sa.check_audit(data, KNOWN)), bad)
+
+    def test_no_target_gap_across_different_windows(self):
+        """A 7-day count against a 30-day one is not movement toward a target."""
+        a = audit()
+        b = audit(date="2026-12-15", window="last_7_days")
+        row = next(r for r in sa.diff(a, b, kpis())["kpis"] if r["kpi"] == "Reply rate")
+        self.assertNotIn("gap_before", row["target"])
+        self.assertNotIn("gap_after", row["target"])
+        self.assertIn("different windows", row["target"]["note"])
+
     def test_a_missing_scope_is_refused_and_not_compared(self):
         """Without a scope on both sides the diff cannot tell it read the same account."""
         data = audit()

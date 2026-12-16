@@ -86,7 +86,10 @@ recommended next. Every number quoted here appears in the data block.
   `currency`, ...), the same on every run; a rate's scale is never left to be guessed.
   The diff refuses to compare values across different units, and gaps each side against a
   target only when that side's unit matches the target's.
-- One `window` for the whole audit. The diff refuses to compare two different windows.
+- One `window` for the whole audit. The diff refuses to compare two different windows, and
+  computes no target gap across them.
+- A cross-tool KPI lists its `inputs` as `platform:Profile KPI`, each a platform this audit
+  read and a KPI in that platform's profile; the diff reads the platform from each input.
 - `scope` is required on every platform: which account it was read from and by whom. The diff
   does not compare a platform whose scope differs or is missing in either audit, because
   permissions alone can change the numbers, and a cross-tool KPI reading from that platform is
