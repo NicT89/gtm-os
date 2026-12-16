@@ -21,7 +21,7 @@ The running list of confirmed fixes and decided work is kept outside this repo b
 - **Persona/motion presets as provisioning defaults.** The presets exist in `gtm-blueprint`; wiring them (and the custom path) into `provision-gtm-engine` as a first-run choice is the remaining half.
 - **`commands/` surface:** `/gtm-scan`, `/gtm-audit`, `/gtm-blueprint`, `/gtm-status`, `/gtm-provision` as thin invocations over the skills.
 - **`PLAYBOOK.md`:** the "why" layer (signal-based sourcing, tiered enrichment, show-don't-tell, human gates) for buyers and client teams.
-- **Per-tool docs.** Started in 1.19.0 as tool profiles (`references/tool-profiles/`, a fixed six-section template checked by `scripts/check_tool_profiles.py`) for Apollo and HubSpot. Next: the `stack-audit` skill that reads them (baseline, recurring audits, KPIs, progress diffs, a scheduled leadership report), then profiles for Apify + Airtable, CB Insights and Brand Kit OS.
+- **Per-tool docs.** Started in 1.19.0 as tool profiles (`references/tool-profiles/`, a fixed six-section template checked by `scripts/check_tool_profiles.py`) for Apollo and HubSpot. The `stack-audit` skill that reads them shipped in 1.20.0 (baseline, recurring audits, KPIs, progress diffs, a paused weekly report). Next: profiles for Apify + Airtable, CB Insights and Brand Kit OS, then the growth-model playbooks starting with product-led.
 - **Multi-LLM pastable prompt layer; Brand Kit OS fast-signup card integration.**
 
 ## Parallel track (not repo-versioned)
