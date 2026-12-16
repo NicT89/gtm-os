@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check stack-audit files and the KPI file, and diff two stack audits.
 
-A stack audit is a dated file in a company's own workspace (`stack-audits/YYYY-MM-DD.md`)
+A stack audit is a dated file in a company's own workspace (`stack-audits/YYYY-MM-DD-HHMM.md`)
 with a readable summary and one fenced ```json data block. `stack-audits/kpis.md` holds the
 KPIs that company tracks, cross-tool formulas, and any targets. The contract is
 skills/stack-audit/references/audit-files.md. This script is the deterministic half of the

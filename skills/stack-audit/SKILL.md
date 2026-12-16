@@ -71,7 +71,9 @@ python3 <plugin root>/scripts/stack_audit.py check --audit stack-audits/pending/
 ```
 
 Fix what it reports. Only a passing audit moves into `stack-audits/`, and it **never replaces an
-existing file**: an interrupted or failing run stays in `pending/` and is not history. After
+existing file**: if its name is already taken (two runs in one minute), wait for the next minute,
+rename it and move it then; never overwrite. An interrupted or failing run stays in `pending/`
+and is not history. After
 the move, `check --dir stack-audits` confirms there is exactly one baseline and it is the
 earliest audit.
 
@@ -80,7 +82,7 @@ earliest audit.
 If an earlier audit exists, diff against the baseline and against the previous audit:
 
 ```bash
-python3 <plugin root>/scripts/stack_audit.py diff stack-audits/<baseline>.md stack-audits/YYYY-MM-DD.md --kpis stack-audits/kpis.md
+python3 <plugin root>/scripts/stack_audit.py diff stack-audits/<baseline>.md stack-audits/<this audit>.md --kpis stack-audits/kpis.md
 ```
 
 Write the report in the shape `references/audit-files.md` gives: what changed, KPI movement with
